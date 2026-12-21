@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.HzMonitor" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#FFFAFA</item>
+        <item name="android:colorAccent">#B62645</item>
+    </style>
+</resources>

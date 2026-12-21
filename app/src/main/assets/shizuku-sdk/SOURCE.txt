@@ -1,0 +1,11 @@
+Shizuku client SDK bundled for Herz / Hz Monitor
+Source: peppicry/ChatGptApps, Shizuku Build66
+Build repository commit: e98d9bfb4272eb71c0079d83393898c40d6069d2
+Base API: thedjchi/Shizuku-API commit 37ebcd3e45edf1d68975c70dd199350b434161f7
+SDK API level: 13.1.5; includes ShizukuDelegation and ShizukuGames extensions.
+Sources retain their original package names and Binder descriptors.
+Compatibility adaptations for embedding in Herz (minSdk 26):
+- Validate unread Parcel bytes with dataAvail(), retaining trailing-data refusal.
+- Document the SDK-specific delegated context service for lint.
+- Document the existing guarded receiver registration (not exported on API 33+).
+- Query authorization against the current Binder and detect unimplemented permission transactions.

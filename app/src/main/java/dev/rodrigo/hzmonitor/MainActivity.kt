@@ -1,0 +1,69 @@
+package dev.rodrigo.hzmonitor
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.rodrigo.hzmonitor.ui.HzMonitorApp
+import java.util.UUID
+
+class MainActivity : ComponentActivity() {
+    private val owner = "activity:${UUID.randomUUID()}"
+    private var startFromTile by mutableStateOf(false)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        consumeTileRequest(intent)
+        setContent { HzMonitorApp(startRequested = startFromTile, onStartRequestHandled = { startFromTile = false }) }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeTileRequest(intent)
+    }
+    private fun consumeTileRequest(intent: Intent?) {
+        if (intent?.component == tileComponent(this) &&
+            intent.getBooleanExtra(EXTRA_START_MONITOR, false)) {
+            intent.removeExtra(EXTRA_START_MONITOR)
+            startFromTile = true
+        }
+    }
+    override fun onStart() {
+        super.onStart()
+        appGraph.display.acquire(owner)
+        appGraph.refreshMode.acquire(owner)
+        appGraph.displayDetails.acquire(owner)
+    }
+    override fun onResume() {
+        super.onResume()
+        appGraph.display.refresh("activity_resume")
+        appGraph.diagnostics.refresh("activity_resume")
+        appGraph.refreshControl.refresh()
+        appGraph.refreshMode.refresh()
+        appGraph.displayDetails.refresh()
+        appGraph.controller.restoreIfEnabled("visible_activity_resume")
+    }
+    override fun onStop() {
+        appGraph.displayDetails.release(owner)
+        appGraph.refreshMode.release(owner)
+        appGraph.display.release(owner)
+        super.onStop()
+    }
+    companion object {
+        private const val TILE_ALIAS = ".StartMonitorFromTile"
+        private const val EXTRA_START_MONITOR = "dev.rodrigo.hzmonitor.START_FROM_TILE"
+
+        private fun tileComponent(context: Context) = ComponentName(context, context.packageName + TILE_ALIAS)
+
+        internal fun tileStartIntent(context: Context) = Intent()
+            .setComponent(tileComponent(context))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_START_MONITOR, true)
+    }
+}

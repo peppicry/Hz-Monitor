@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Hz Monitor</string>
+    <string name="channel_name">Monitor de frequência</string>
+    <string name="channel_description">Taxa de atualização informada pelo Android enquanto o monitor está ativo.</string>
+    <string name="status_show">Mostrar Hz na barra de status</string>
+    <string name="open_permissions">Abrir permissões</string>
+</resources>
