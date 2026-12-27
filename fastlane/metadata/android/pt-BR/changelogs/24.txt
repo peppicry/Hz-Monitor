@@ -1,0 +1,1 @@
+O monitor combina um novo medidor com o histórico de 60 segundos. Os controles de tela mostram juntos o modo ativo e os limites confirmados. Ao recolher o gráfico, as estatísticas da sessão continuam visíveis.

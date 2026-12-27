@@ -1,0 +1,1 @@
+The monitor pairs a new gauge with a 60-second history. The display controls show the active mode and confirmed limits together. You can collapse the graph and keep session statistics visible.

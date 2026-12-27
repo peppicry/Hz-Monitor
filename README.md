@@ -47,4 +47,7 @@ With Shizuku running and authorized, open **Controle** to request a fixed rate, 
 
 Hz Monitor uses Kotlin and Jetpack Compose. See the [build guide](docs/build.md) for local builds, tests, and signature verification.
 
-The repository includes the licenses for [Material Symbols](app/src/main/assets/material-symbols/), the [bundled typefaces](app/src/main/assets/font-licenses/), and the [Shizuku client SDK](app/src/main/assets/shizuku-sdk/).
+## License
+
+The original code of Hz Monitor is licensed under the [Apache License 2.0](LICENSE).
+Third-party components retain their own licenses. See [Material Symbols](app/src/main/assets/material-symbols/), the [bundled typefaces](app/src/main/assets/font-licenses/) and the [Shizuku client SDK](app/src/main/assets/shizuku-sdk/).

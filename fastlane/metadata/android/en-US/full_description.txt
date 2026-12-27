@@ -1,0 +1,7 @@
+Watch the refresh rate change as you scroll, pause or switch apps. A Quick Settings tile turns the status bar indicator on and off. The graph shows the last 60 seconds, and the session statistics include the minimum, maximum and time-weighted average.
+
+The reading comes from the display service. A game can render 45 frames per second while the display reports 90 Hz. The indicator will show 90 Hz.
+
+Monitoring works without Shizuku and needs no internet connection. With Shizuku access you can set refresh rate limits and test changes to resolution and density. Experimental per-app profiles also need Usage Access to follow the foreground app.
+
+The interface is in Brazilian Portuguese.

@@ -1,0 +1,5 @@
+Veja como a taxa de atualização muda ao rolar a tela, parar ou trocar de app. O atalho nas Configurações rápidas liga e desliga o indicador na barra de status. O gráfico mostra os últimos 60 segundos. As estatísticas da sessão incluem a mínima, a máxima e a média ponderada pelo tempo em cada frequência.
+
+O indicador usa o valor informado pelo sistema. Se um jogo renderizar 45 quadros por segundo e a tela informar 90 Hz, o indicador mostrará 90 Hz.
+
+O monitoramento funciona sem Shizuku e sem internet. Com a autorização do Shizuku, você pode ajustar os limites de frequência e testar alterações de resolução e densidade. Os perfis experimentais por app também precisam de acesso ao uso para identificar o aplicativo em primeiro plano.
