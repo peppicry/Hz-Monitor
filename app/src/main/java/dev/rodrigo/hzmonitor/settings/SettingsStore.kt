@@ -1,14 +1,15 @@
 package dev.rodrigo.hzmonitor.settings
 
 import android.content.Context
+import dev.rodrigo.hzmonitor.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class ThemeMode(val label: String) { SYSTEM("Sistema"), LIGHT("Claro"), DARK("Escuro") }
+enum class ThemeMode(val labelRes: Int) { SYSTEM(R.string.system), LIGHT(R.string.light), DARK(R.string.dark) }
 
-enum class AppFont(val label: String, val storageKey: String) {
-    SYSTEM("Sistema", "system"),
-    MANROPE("Manrope", "manrope");
+enum class AppFont(val labelRes: Int, val storageKey: String) {
+    SYSTEM(R.string.system, "system"),
+    MANROPE(R.string.manrope, "manrope");
 
     companion object {
         fun fromStorage(value: String?): AppFont =

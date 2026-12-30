@@ -70,7 +70,7 @@ class AdaptiveLayoutTest {
         }
         compose.onNodeWithTag("adaptive").assertIsSelected()
         capture("rates-320")
-        fits("Adaptativo")
+        fits(testString(R.string.adaptive))
         compose.runOnIdle { scale = 2f }
         for (rate in rates) {
             val tag = "rate_${RateFormat.number(rate)}"
@@ -82,23 +82,23 @@ class AdaptiveLayoutTest {
         compose.runOnIdle { assertEquals(59.94f, selected!!, 0f) }
         compose.onNodeWithTag("adaptive").performScrollTo().assertIsSelected()
         capture("rates-320-large")
-        fits("Adaptativo")
+        fits(testString(R.string.adaptive))
         compose.runOnIdle {
             scale = 1f
             control = RefreshRateControlState(access = ShizukuAccess.READY)
             state = display(listOf(60f))
         }
         compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
-        compose.onAllNodesWithText("Padrão do sistema").assertCountEquals(1)
+        compose.onAllNodesWithText(testString(R.string.system_default)).assertCountEquals(1)
         compose.onNodeWithTag("rate_60").assertIsEnabled()
         compose.onNodeWithTag("rate_59.94").assertDoesNotExist()
         compose.runOnIdle { control = control.copy(access = ShizukuAccess.PERMISSION_REQUIRED) }
         compose.onNodeWithTag("rate_60").assertIsNotEnabled()
-        compose.onAllNodesWithText("Abrir permissões").assertCountEquals(1)
-        compose.onNodeWithText("Padrão do sistema").assertDoesNotExist()
+        compose.onAllNodesWithText(testString(R.string.open_permissions)).assertCountEquals(1)
+        compose.onNodeWithText(testString(R.string.system_default)).assertDoesNotExist()
         compose.runOnIdle { state = display(emptyList()) }
         compose.onNodeWithTag("adaptive").assertDoesNotExist()
-        compose.onNodeWithText("Taxas indisponíveis para a resolução atual.").assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.rates_unavailable)).assertIsDisplayed()
     }
 
     @Test fun profileShowsExistingIntervalAndKeepsActionsReachable() {
@@ -115,7 +115,7 @@ class AdaptiveLayoutTest {
         compose.onNodeWithTag("profile_min_59.94").performScrollTo().assertIsSelected()
         compose.onNodeWithTag("profile_max_120").performScrollTo().assertIsSelected()
         capture("profile-interval")
-        compose.onNodeWithText("Salvar").assertIsDisplayed().performClick()
+        compose.onNodeWithText(testString(R.string.save)).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(AppProfile(ProfileMode.RANGE, 59.94f, 120f), saved) }
     }
 }

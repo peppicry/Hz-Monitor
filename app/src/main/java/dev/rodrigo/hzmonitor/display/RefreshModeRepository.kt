@@ -5,13 +5,14 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.util.DiagnosticLog
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class RefreshMode(val label: String) {
-    STANDARD("Padrão"), ADAPTIVE("Adaptável"), UNKNOWN("Não identificado");
+enum class RefreshMode(val labelRes: Int) {
+    STANDARD(R.string.standard), ADAPTIVE(R.string.system_adaptive), UNKNOWN(R.string.unknown_mode);
 
     companion object {
         const val SAMSUNG_SETTING = "refresh_rate_mode"

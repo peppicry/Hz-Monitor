@@ -41,7 +41,7 @@ class RefreshStatisticsIntegrationTest {
                 assertTrue(graph.display.statistics.snapshot().active)
                 assertEquals(1, manager.activeNotifications.count { it.id == MonitorNotification.ID })
             }
-            compose.onNodeWithText("Histórico · 60 s").performScrollTo().performClick()
+            compose.onNodeWithText(testString(R.string.history)).performScrollTo().performClick()
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithTag("refresh_statistics_chart").fetchSemanticsNodes().isNotEmpty()
             }

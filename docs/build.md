@@ -35,14 +35,14 @@ The [CI workflow](../.github/workflows/hz-monitor.yml) also runs [device checks]
 
 ## Verify the published APK
 
-Download `Hz-Monitor-1.6.0.apk` and `SHA256SUMS.txt` from the [same release](https://github.com/peppicry/Hz-Monitor/releases/tag/v1.6.0). Run these commands in the download directory with Android SDK Build Tools on your path.
+Download `Hz-Monitor-1.7.0.apk` and `SHA256SUMS.txt` from the [same release](https://github.com/peppicry/Hz-Monitor/releases/tag/v1.7.0). Run these commands in the download directory with Android SDK Build Tools on your path.
 
 ```sh
 sha256sum -c SHA256SUMS.txt
-apksigner verify --verbose --print-certs Hz-Monitor-1.6.0.apk
+apksigner verify --verbose --print-certs Hz-Monitor-1.7.0.apk
 ```
 
-On Windows, use `Get-FileHash .\Hz-Monitor-1.6.0.apk -Algorithm SHA256` in PowerShell and compare the result with `SHA256SUMS.txt`.
+On Windows, use `Get-FileHash .\Hz-Monitor-1.7.0.apk -Algorithm SHA256` in PowerShell and compare the result with `SHA256SUMS.txt`.
 
 The file hash identifies a particular APK. The **signing certificate SHA-256** below identifies the project key across releases.
 

@@ -8,20 +8,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import dev.rodrigo.hzmonitor.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.advanced.RefreshRateControlState
 import dev.rodrigo.hzmonitor.advanced.ShizukuAccess
 import dev.rodrigo.hzmonitor.display.DisplayRates
@@ -46,10 +47,10 @@ fun ProfilesRoute(onOpenPermissions: () -> Unit, modifier: Modifier = Modifier,
         DisplayRates.available(display.snapshot)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
+    val context = LocalContext.current
     LaunchedEffect(message) {
         message?.let {
-            snackbar.showSnackbar(if (it == "Profile preferences could not be persisted")
-                "Não foi possível salvar o perfil. Reabra o app para verificar o armazenamento." else it)
+            snackbar.showSnackbar(context.getString(it))
             vm.clearMessage()
         }
     }
@@ -75,6 +76,7 @@ fun ProfilesScreen(
     onRetry: () -> Unit, onReload: () -> Unit, onEdit: (ProfileApp) -> Unit,
     modifier: Modifier = Modifier, icon: suspend (String) -> Bitmap? = { null },
 ) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val groups = remember(catalog.apps, config.profiles.keys, query) {
         ProfileAppList.group(catalog.apps, config.profiles.keys, query)
@@ -83,10 +85,10 @@ fun ProfilesScreen(
     Column(modifier) {
         OutlinedTextField(
             query, onValueChange = { query = it }, singleLine = true,
-            label = { Text("Pesquisar apps") }, leadingIcon = { HzIcon(R.drawable.sym_search) },
+            label = { Text(stringResource(R.string.search_apps)) }, leadingIcon = { HzIcon(R.drawable.sym_search) },
             trailingIcon = if (query.isEmpty()) null else ({
                 IconButton(onClick = { query = "" }) {
-                    HzIcon(R.drawable.sym_close, description = "Limpar pesquisa")
+                    HzIcon(R.drawable.sym_close, description = stringResource(R.string.clear_search))
                 }
             }),
             shape = MaterialTheme.shapes.large,
@@ -102,10 +104,18 @@ fun ProfilesScreen(
             item(key = "profile_settings") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ToggleRow("Ativar perfis", "Só funcionam com o monitor ativo.", config.enabled, onEnabled,
+                    ToggleRow(stringResource(R.string.enable_profiles), stringResource(R.string.profiles_monitor_required), config.enabled, onEnabled,
                         enabled = !busy && config.error == null)
                     if (config.enabled || config.error != null || runtime.error || runtime.restorationPending) {
-                        Text(config.error ?: runtime.message, style = MaterialTheme.typography.bodyMedium,
+                        val status = when {
+                            config.error != null -> stringResource(config.error)
+                            runtime.activePackage != null -> stringResource(R.string.active_profile,
+                                config.profiles[runtime.activePackage]?.summary(context) ?: runtime.activePackage)
+                            runtime.restorationPending && !runtime.error && runtime.message != R.string.restore_pending ->
+                                stringResource(R.string.profile_pending, stringResource(runtime.message))
+                            else -> stringResource(runtime.message)
+                        }
+                        Text(status, style = MaterialTheme.typography.bodyMedium,
                             color = if (runtime.error || config.error != null) colors.error else colors.onSurfaceVariant)
                     }
                     if (!environment.usageGranted || control.access != ShizukuAccess.READY) {
@@ -116,23 +126,23 @@ fun ProfilesScreen(
                         }
                     }
                     if (runtime.restorationPending || runtime.error) {
-                        TextButton(onRetry, enabled = !control.busy) { Text("Tentar novamente") }
+                        TextButton(onRetry, enabled = !control.busy) { Text(stringResource(R.string.retry)) }
                     }
                 }
             }
             if (catalog.loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             if (catalog.error != null) item(key = "load_error") {
-                Text(catalog.error, color = colors.error)
-                TextButton(onReload) { Text("Tentar novamente") }
+                Text(stringResource(catalog.error), color = colors.error)
+                TextButton(onReload) { Text(stringResource(R.string.retry)) }
             }
             if (groups.configured.isEmpty() && groups.others.isEmpty() && !catalog.loading && catalog.error == null) {
                 item(key = "empty") {
-                    Text(if (query.isBlank()) "Nenhum aplicativo disponível." else "Nenhum resultado para esta busca.",
+                    Text(if (query.isBlank()) stringResource(R.string.no_apps) else stringResource(R.string.search_empty),
                         Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
             }
-            listOf("Com perfil" to groups.configured, "Sem perfil" to groups.others).forEach { (title, apps) ->
+            listOf(context.getString(R.string.with_profile) to groups.configured, context.getString(R.string.without_profile) to groups.others).forEach { (title, apps) ->
                 if (apps.isNotEmpty()) item(key = "group:$title") {
                     Heading("$title (${apps.size})", Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp))
                 }
@@ -152,10 +162,10 @@ fun ProfilesScreen(
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(app.label, style = MaterialTheme.typography.bodyLarge)
-                                if (profile != null) Text(profile.summary(), style = MaterialTheme.typography.bodyMedium,
+                                if (profile != null) Text(profile.summary(context), style = MaterialTheme.typography.bodyMedium,
                                     color = colors.onSurfaceVariant)
                                 if (runtime.activePackage == app.packageName) {
-                                    Text("Em uso", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                                    Text(stringResource(R.string.in_use), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                                 }
                             }
                             HzIcon(if (profile == null) R.drawable.sym_keyboard_arrow_right else R.drawable.sym_edit,
@@ -193,7 +203,7 @@ fun ProfileEditor(app: ProfileApp, saved: AppProfile?, rates: List<Float>, busy:
                     Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 ChoiceGrid(ProfileMode.entries.map { choice ->
-                    Choice(choice.label, mode == choice, !busy) {
+                    Choice(stringResource(choice.labelRes), mode == choice, !busy) {
                         modeName = choice.name
                         when (choice) {
                             ProfileMode.FIXED -> minimum = maximum
@@ -202,11 +212,11 @@ fun ProfileEditor(app: ProfileApp, saved: AppProfile?, rates: List<Float>, busy:
                         }
                     }
                 }, segmented = true)
-                if (rates.isEmpty()) Text("Taxas indisponíveis para a resolução atual.")
+                if (rates.isEmpty()) Text(stringResource(R.string.rates_unavailable))
                 if (mode == ProfileMode.RANGE) {
-                    Heading("Mínimo")
+                    Heading(stringResource(R.string.minimum))
                     ChoiceGrid(buildList {
-                        add(Choice("Sem mínimo", minimum == 0f, !busy) { minimum = 0f })
+                        add(Choice(stringResource(R.string.no_minimum), minimum == 0f, !busy) { minimum = 0f })
                         sorted.forEach { rate ->
                             add(Choice(RateFormat.hz(rate), AppProfile.sameRate(minimum, rate), !busy,
                                 "profile_min_${RateFormat.number(rate)}") { minimum = rate })
@@ -214,7 +224,7 @@ fun ProfileEditor(app: ProfileApp, saved: AppProfile?, rates: List<Float>, busy:
                     })
                 }
                 if (sorted.isNotEmpty()) {
-                    Heading(if (mode == ProfileMode.FIXED) "Taxa" else "Máximo")
+                    Heading(if (mode == ProfileMode.FIXED) stringResource(R.string.rate) else stringResource(R.string.maximum))
                     ChoiceGrid(sorted.map { rate ->
                         Choice(RateFormat.hz(rate), AppProfile.sameRate(maximum, rate), !busy,
                             "profile_max_${RateFormat.number(rate)}") {
@@ -224,17 +234,17 @@ fun ProfileEditor(app: ProfileApp, saved: AppProfile?, rates: List<Float>, busy:
                     })
                 }
                 if (!valid && rates.isNotEmpty()) Text(
-                    if (minimum > maximum) "O mínimo não pode ser maior que o máximo."
-                    else "Escolha uma taxa disponível na resolução atual.",
+                    if (minimum > maximum) stringResource(R.string.minimum_too_high)
+                    else stringResource(R.string.choose_available),
                     color = colors.error, style = MaterialTheme.typography.bodyMedium)
-                Text("O Android pode ajustar a taxa conforme o uso e a bateria.",
+                Text(stringResource(R.string.rate_caveat),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                if (saved != null) TextButton(onGeneral, enabled = !busy) { Text("Usar configuração geral") }
+                if (saved != null) TextButton(onGeneral, enabled = !busy) { Text(stringResource(R.string.use_global)) }
             }
             FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                TextButton(onDismiss, enabled = !busy) { Text("Cancelar") }
-                Button(onClick = { onSave(draft) }, enabled = valid && !busy) { Text("Salvar") }
+                TextButton(onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) }
+                Button(onClick = { onSave(draft) }, enabled = valid && !busy) { Text(stringResource(R.string.save)) }
             }
         }
     }

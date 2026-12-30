@@ -23,7 +23,7 @@ class ScreenConfigurationService() : IScreenConfigurationService.Stub() {
         val identity = Binder.clearCallingIdentity()
         try {
             val resolved = synchronized(this) {
-                require(ownerUid == null || ownerUid == uid) { "Solicitante não autorizado." }
+                require(ownerUid == null || ownerUid == uid) { ScreenNotice.UNAUTHORIZED.name }
                 ownerUid = uid
                 engine ?: ScreenTransaction(WindowScreenAccess(uid / 100_000), SystemClock::elapsedRealtime,
                     ScreenScheduler { delay, action ->
@@ -36,7 +36,7 @@ class ScreenConfigurationService() : IScreenConfigurationService.Stub() {
     }
     override fun state(refresh: Boolean) = invoke { it.state(refresh) }
     override fun prepare(request: String) = invoke {
-        require(request.length <= 4096) { "Solicitação inválida." }
+        require(request.length <= 4096) { ScreenNotice.INVALID_REQUEST.name }
         it.prepare(ScreenCodec.request(JSONObject(request)))
     }
     override fun apply(token: String) = invoke { it.apply(token) }

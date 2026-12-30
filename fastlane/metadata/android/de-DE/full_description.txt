@@ -1,0 +1,7 @@
+Beobachte, wie sich die Bildwiederholrate beim Scrollen und Wechseln zwischen Apps ändert. Eine Kachel in den Schnelleinstellungen schaltet die Anzeige in der Statusleiste ein oder aus. Das Diagramm zeigt die letzten 60 Sekunden. Die Sitzungsstatistik enthält Minimum, Maximum und zeitgewichteten Mittelwert.
+
+Hz Monitor zeigt den von Android gemeldeten Wert. Wenn ein Spiel 45 Bilder pro Sekunde liefert und Android 90 Hz meldet, siehst du 90 Hz.
+
+Die Anzeige funktioniert offline und ohne Shizuku. Mit Shizuku kannst du die Bildwiederholrate begrenzen und Änderungen der Auflösung und Dichte testen. Für die experimentellen App-Profile ist zusätzlich der Zugriff auf Nutzungsdaten erforderlich.
+
+Wähle Deutsch, Englisch oder Portugiesisch in den Einstellungen. Die tägliche Suche nach Updates auf GitHub lässt sich ausschalten. Du entscheidest, wann du ein Update herunterlädst und installierst.

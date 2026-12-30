@@ -78,12 +78,12 @@ fun ModesScreen(
     val colors = MaterialTheme.colorScheme
     val known = ready && control.confirmed != false && !control.busy
     val summary = when {
-        control.busy -> "Consultando limites…"
-        !known -> "Limites não confirmados"
-        adaptiveSelected -> "Adaptativo · até ${RateFormat.hz(maxRate)}"
-        fixedSelected != null -> "Fixo · ${RateFormat.hz(fixedSelected)}"
-        control.minSetting == null && control.peakSetting == null -> "Padrão do sistema"
-        else -> "Personalizado · ${rangeDescription(control.minSetting, control.peakSetting)}"
+        control.busy -> stringResource(R.string.limits_reading)
+        !known -> stringResource(R.string.limits_unconfirmed)
+        adaptiveSelected -> stringResource(R.string.adaptive_summary, RateFormat.hz(maxRate))
+        fixedSelected != null -> stringResource(R.string.fixed_summary, RateFormat.hz(fixedSelected))
+        control.minSetting == null && control.peakSetting == null -> stringResource(R.string.system_default)
+        else -> stringResource(R.string.custom_summary, rangeDescription(control.minSetting, control.peakSetting))
     }
     LazyColumn(
         modifier,
@@ -93,17 +93,17 @@ fun ModesScreen(
         item(key = "refresh_control") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("refresh_rate_control_card"),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Taxa de atualização", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.refresh_rate), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 Text(summary, style = MaterialTheme.typography.headlineSmall, color = colors.primary,
                     modifier = Modifier.testTag("rate_summary"))
                 if (control.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (!ready && !control.busy) {
                     val reason = when (control.access) {
-                        ShizukuAccess.NOT_INSTALLED -> "Shizuku não instalado"
-                        ShizukuAccess.NOT_RUNNING -> "Shizuku desconectado"
-                        ShizukuAccess.PERMISSION_REQUIRED -> "Autorize o Hz Monitor no Shizuku."
-                        ShizukuAccess.PERMISSION_DENIED -> "Autorização negada no Shizuku."
-                        else -> control.result ?: "Não foi possível verificar o Shizuku."
+                        ShizukuAccess.NOT_INSTALLED -> stringResource(R.string.shizuku_not_installed)
+                        ShizukuAccess.NOT_RUNNING -> stringResource(R.string.shizuku_disconnected)
+                        ShizukuAccess.PERMISSION_REQUIRED -> stringResource(R.string.shizuku_authorize)
+                        ShizukuAccess.PERMISSION_DENIED -> stringResource(R.string.shizuku_denied)
+                        else -> control.result?.let { stringResource(it) } ?: stringResource(R.string.shizuku_unknown)
                     }
                     Column {
                         Text(reason, style = MaterialTheme.typography.bodyMedium)
@@ -116,15 +116,15 @@ fun ModesScreen(
                 }
                 if (!control.busy && control.result != null &&
                     (ready || (control.confirmed == false && control.access != ShizukuAccess.ERROR))) {
-                    Text(control.result, style = MaterialTheme.typography.bodyMedium,
+                    Text(stringResource(control.result), style = MaterialTheme.typography.bodyMedium,
                         color = if (control.confirmed == false) colors.error else colors.onSurfaceVariant)
                 }
-                Heading("Taxas disponíveis", Modifier.padding(top = 4.dp))
+                Heading(stringResource(R.string.available_rates), Modifier.padding(top = 4.dp))
                 if (rates.isEmpty()) {
-                    Text("Taxas indisponíveis para a resolução atual.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.rates_unavailable), style = MaterialTheme.typography.bodyMedium)
                 } else {
                     val choices = buildList {
-                        if (maxRate != null) add(Choice("Adaptativo", adaptiveSelected && known, enabled, "adaptive") {
+                        if (maxRate != null) add(Choice(stringResource(R.string.adaptive), adaptiveSelected && known, enabled, "adaptive") {
                             draftEdited = false
                             onAdaptive(maxRate)
                         })
@@ -137,25 +137,25 @@ fun ModesScreen(
                         }
                     }
                     ChoiceGrid(choices)
-                    Text("O Android pode ajustar a taxa conforme o uso e a bateria.",
+                    Text(stringResource(R.string.rate_caveat),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
         }
         item(key = "limits") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Heading("Intervalo manual", Modifier.padding(horizontal = 4.dp))
+                Heading(stringResource(R.string.manual_range), Modifier.padding(horizontal = 4.dp))
                 Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
                     Column {
-                        LimitRow("Mínimo", if (known) minimumSettingLabel(control.minSetting) else "—",
+                        LimitRow(stringResource(R.string.minimum), if (known) minimumSettingLabel(control.minSetting) else "—",
                             enabled, Modifier.testTag("minimum_summary")) {
                             draftEdited = false
                             manualEditor = MANUAL_EDITOR_MINIMUM
                         }
                         // The adaptive ceiling is shown above. The manual editor has no override in this mode.
-                        LimitRow("Máximo", when {
+                        LimitRow(stringResource(R.string.maximum), when {
                             !known -> "—"
-                            adaptiveSelected -> "Sem máximo"
+                            adaptiveSelected -> stringResource(R.string.no_maximum)
                             else -> maximumSettingLabel(control.peakSetting)
                         },
                             enabled, Modifier.testTag("maximum_summary")) {
@@ -172,21 +172,21 @@ fun ModesScreen(
                     TextButton(onRestore, enabled = enabled) {
                         HzIcon(R.drawable.sym_restart_alt, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Restaurar configuração anterior")
+                        Text(stringResource(R.string.restore_previous))
                     }
-                    Text("Recupera os valores anteriores à primeira alteração.",
+                    Text(stringResource(R.string.restore_explanation),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
         }
         item(key = "experimental") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Experimental", Modifier.padding(horizontal = 4.dp),
+                Text(stringResource(R.string.experimental), Modifier.padding(horizontal = 4.dp),
                     style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
                     Column {
-                        ControlLink(R.drawable.sym_apps, "Perfis por aplicativo", "open_app_profiles", onOpenProfiles)
-                        ControlLink(R.drawable.sym_aspect_ratio, "Resolução e densidade", "open_screen_configuration",
+                        ControlLink(R.drawable.sym_apps, stringResource(R.string.app_profiles), "open_app_profiles", onOpenProfiles)
+                        ControlLink(R.drawable.sym_aspect_ratio, stringResource(R.string.resolution_density), "open_screen_configuration",
                             onOpenScreenConfiguration)
                     }
                 }
@@ -302,13 +302,13 @@ private fun ManualLimitSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(if (minimum) "Definir mínimo" else "Definir máximo", style = MaterialTheme.typography.titleLarge)
+                Text(if (minimum) stringResource(R.string.set_minimum) else stringResource(R.string.set_maximum), style = MaterialTheme.typography.titleLarge)
                 if (oppositeChoice != null) {
-                    val other = if (minimum) "Máximo" else "Mínimo"
+                    val other = if (minimum) stringResource(R.string.maximum) else stringResource(R.string.minimum)
                     Text("$other · ${RateFormat.hz(oppositeChoice)}", style = MaterialTheme.typography.bodyMedium)
                 }
                 ChoiceGrid(buildList {
-                    add(Choice(if (minimum) "Sem mínimo" else "Sem máximo",
+                    add(Choice(if (minimum) stringResource(R.string.no_minimum) else stringResource(R.string.no_maximum),
                         choice == null, enabled, "${prefix}_no_limit") { onChoice(null) })
                     rates.sorted().forEach { rate ->
                         val compatible = oppositeChoice == null || sameRate(rate, oppositeChoice) ||
@@ -319,31 +319,34 @@ private fun ManualLimitSheet(
                 })
             }
             Button(onApply, enabled = enabled && validDraft, modifier = Modifier.fillMaxWidth()
-                .heightIn(min = 50.dp).testTag("${prefix}_apply")) { Text("Aplicar") }
+                .heightIn(min = 50.dp).testTag("${prefix}_apply")) { Text(stringResource(R.string.apply)) }
             Spacer(Modifier.height(4.dp))
         }
     }
 }
 
+@Composable
 private fun rangeDescription(min: String?, max: String?): String {
     val low = min?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0 }
     val high = max?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0 }
     return when {
         low != null && high != null -> "${RateFormat.number(low)}–${RateFormat.hz(high)}"
-        high != null -> "até ${RateFormat.hz(high)}"
-        low != null -> "a partir de ${RateFormat.hz(low)}"
+        high != null -> stringResource(R.string.up_to, RateFormat.hz(high))
+        low != null -> stringResource(R.string.from_rate, RateFormat.hz(low))
         else -> maximumSettingLabel(max)
     }
 }
 
+@Composable
 private fun minimumSettingLabel(raw: String?): String {
-    val value = raw?.toFloatOrNull() ?: return "Sem mínimo"
-    return if (value == 0f) "Sem mínimo" else RateFormat.hz(value)
+    val value = raw?.toFloatOrNull() ?: return stringResource(R.string.no_minimum)
+    return if (value == 0f) stringResource(R.string.no_minimum) else RateFormat.hz(value)
 }
 
+@Composable
 private fun maximumSettingLabel(raw: String?): String {
-    val value = raw?.toFloatOrNull() ?: return "Sem máximo"
-    if (value == Float.POSITIVE_INFINITY) return "Máximo suportado"
+    val value = raw?.toFloatOrNull() ?: return stringResource(R.string.no_maximum)
+    if (value == Float.POSITIVE_INFINITY) return stringResource(R.string.max_supported)
     return RateFormat.hz(value)
 }
 

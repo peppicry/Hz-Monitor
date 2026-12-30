@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import dev.rodrigo.hzmonitor.MainActivity
 import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.model.DisplaySnapshot
+import dev.rodrigo.hzmonitor.settings.AppLanguage
 import dev.rodrigo.hzmonitor.settings.AppSettings
 import dev.rodrigo.hzmonitor.util.DiagnosticLog
 import dev.rodrigo.hzmonitor.util.RateFormat
@@ -20,14 +21,16 @@ import dev.rodrigo.hzmonitor.util.RateFormat
 class MonitorNotification(private val context: Context, private val log: DiagnosticLog) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     fun createChannel() {
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_name),
+        val textContext = AppLanguage.contextFor(context)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, textContext.getString(R.string.channel_name),
             NotificationManager.IMPORTANCE_LOW).apply {
-            description = context.getString(R.string.channel_description)
+            description = textContext.getString(R.string.channel_description)
             setSound(null, null); enableVibration(false); setShowBadge(false)
         })
         log.event("NOTIFICATION_CHANNEL_READY", "id=$CHANNEL importance=${manager.getNotificationChannel(CHANNEL)?.importance}")
     }
     fun build(snapshot: DisplaySnapshot?, settings: AppSettings): Notification {
+        fun text(@androidx.annotation.StringRes id: Int) = AppLanguage.contextFor(context).getString(id)
         val rate = snapshot?.logicalRefreshRate
         val screenOn = snapshot?.powerState == Display.STATE_ON
         val content = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
@@ -35,10 +38,10 @@ class MonitorNotification(private val context: Context, private val log: Diagnos
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(StatusBarIcons.resourceFor(if (settings.iconHz && screenOn) rate else null, settings.statusBarFont))
             .setContentTitle(when {
-                snapshot == null -> "Taxa indisponível"
-                snapshot.powerState == Display.STATE_OFF -> "Tela desligada"
-                !screenOn -> "Tela em espera"
-                rate == null -> "Taxa indisponível"
+                snapshot == null -> text(R.string.rate_unknown)
+                snapshot.powerState == Display.STATE_OFF -> text(R.string.screen_off)
+                !screenOn -> text(R.string.screen_idle)
+                rate == null -> text(R.string.rate_unknown)
                 else -> RateFormat.hz(rate)
             })
             .setContentIntent(content).setDeleteIntent(action(NotificationActionReceiver.DISMISSED, 2))

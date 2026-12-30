@@ -26,7 +26,7 @@ class StatusBarFontLayoutTest {
             shell("settings put system font_scale 2.0")
             compose.waitUntil(10_000) { compose.activity.resources.configuration.fontScale >= 1.99f }
             compose.runOnIdle { graph.settings.update { it.copy(theme = ThemeMode.DARK) } }
-            compose.onNodeWithText("Ajustes").performClick()
+            compose.onNodeWithText(testString(R.string.hz_nav_settings)).performClick()
             fun openPicker() {
                 compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("status_font_selector"))
                 compose.onNodeWithTag("status_font_selector").performScrollTo().performClick()
@@ -43,7 +43,7 @@ class StatusBarFontLayoutTest {
             compose.waitForIdle()
             InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 5_000)
             TestScreenshots.capture("font-picker-large-text")
-            compose.onNodeWithText("Fechar").performClick()
+            compose.onNodeWithText(testString(R.string.close)).performClick()
         } finally {
             if (originalScale == "null" || originalScale.isBlank()) shell("settings delete system font_scale")
             else {

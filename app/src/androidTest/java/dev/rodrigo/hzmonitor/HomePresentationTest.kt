@@ -60,24 +60,24 @@ class HomePresentationTest {
                 }
             }
         }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Brilho"))
-        compose.onAllNodesWithText("Informações da tela").assertCountEquals(1)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.brightness)))
+        compose.onAllNodesWithText(testString(R.string.screen_info)).assertCountEquals(1)
         compose.onNodeWithText("1096 × 2374 px").assertIsDisplayed()
-        compose.onNodeWithText("Resolução forçada").assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.resolution_forced)).assertIsDisplayed()
         compose.onNodeWithText("1080 × 2340 px").assertDoesNotExist()
         compose.onNodeWithText("480 dpi").assertIsDisplayed()
         compose.onNodeWithText("455 dp").assertIsDisplayed()
-        compose.onNodeWithText("Automático").assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.automatic)).assertIsDisplayed()
         TestScreenshots.capture("display-info-forced", expectedDark = true)
         compose.runOnIdle { scale = 1.7f }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Brilho"))
-        compose.onNodeWithText("Automático").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.brightness)))
+        compose.onNodeWithText(testString(R.string.automatic)).assertIsDisplayed()
         TestScreenshots.capture("display-info-large-font", expectedDark = true)
         compose.runOnIdle { scale = 1f; details = DisplayDetails() }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Brilho"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.brightness)))
         compose.onNodeWithText("1080 × 2340 px").assertIsDisplayed()
-        compose.onNodeWithText("Resolução do modo de vídeo").assertIsDisplayed()
-        compose.onNodeWithText("Resolução forçada").assertDoesNotExist()
+        compose.onNodeWithText(testString(R.string.resolution_mode)).assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.resolution_forced)).assertDoesNotExist()
         TestScreenshots.capture("display-info-fallback", expectedDark = true)
     }
 
@@ -118,8 +118,8 @@ class HomePresentationTest {
             compose.runOnIdle { repo.acquire("test") }
             compose.waitUntil(5_000) { repo.state.value == RefreshMode.ADAPTIVE }
             compose.onNodeWithText("Reportado pelo Android").assertDoesNotExist()
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Adaptável"))
-            compose.onNodeWithText("Adaptável").assertIsDisplayed()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.system_adaptive)))
+            compose.onNodeWithText(testString(R.string.system_adaptive)).assertIsDisplayed()
             TestScreenshots.capture("home-adaptable", expectedDark = false)
             compose.runOnIdle { rate = 60f }
             compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("current_reading"))
@@ -127,13 +127,13 @@ class HomePresentationTest {
             assertEquals(RefreshMode.ADAPTIVE, repo.state.value)
             shell("settings put secure refresh_rate_mode 0")
             compose.waitUntil(5_000) { repo.state.value == RefreshMode.STANDARD }
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Padrão"))
-            compose.onNodeWithText("Padrão").assertIsDisplayed()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.standard)))
+            compose.onNodeWithText(testString(R.string.standard)).assertIsDisplayed()
             // Legacy high mode is not silently relabeled adaptive.
             shell("settings put secure refresh_rate_mode 2")
             compose.waitUntil(5_000) { repo.state.value == RefreshMode.UNKNOWN }
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Não identificado"))
-            compose.onNodeWithText("Não identificado").assertIsDisplayed()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.unknown_mode)))
+            compose.onNodeWithText(testString(R.string.unknown_mode)).assertIsDisplayed()
             shell("settings put secure refresh_rate_mode 0")
             compose.waitUntil(5_000) { repo.state.value == RefreshMode.STANDARD }
             shell("settings delete secure refresh_rate_mode")
@@ -178,7 +178,7 @@ class HomePresentationTest {
                 compose.runOnUiThread { number = value }
                 compose.mainClock.advanceTimeByFrame()
                 compose.waitForIdle()
-                val description = if (value == "—") "Taxa indisponível" else "$value hertz"
+                val description = if (value == "—") testString(R.string.rate_unknown) else "$value hertz"
                 compose.onNodeWithContentDescription(description).assertIsDisplayed()
                 val immediate = frame()
                 assertTrue("The new reading must be drawn on the next frame",

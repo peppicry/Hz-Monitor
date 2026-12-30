@@ -97,7 +97,7 @@ class DisplayDetailsRepository(
                     Display.HdrCapabilities.HDR_TYPE_HDR10 -> "HDR10"
                     Display.HdrCapabilities.HDR_TYPE_HLG -> "HLG"
                     Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS -> "HDR10+"
-                    else -> "Outro"
+                    else -> "OTHER"
                 }
             }?.distinct()
         } catch (error: Exception) {

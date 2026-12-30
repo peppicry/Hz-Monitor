@@ -1,6 +1,0 @@
-<resources>
-    <string name="hz_nav_monitor">Monitor</string>
-    <string name="hz_nav_control">Controle</string>
-    <string name="hz_nav_settings">Ajustes</string>
-    <string name="hz_back_to_control">Voltar ao controle</string>
-</resources>

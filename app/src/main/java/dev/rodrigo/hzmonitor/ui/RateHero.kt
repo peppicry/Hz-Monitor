@@ -1,5 +1,8 @@
 package dev.rodrigo.hzmonitor.ui
 
+import androidx.compose.ui.res.stringResource
+import dev.rodrigo.hzmonitor.R
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -36,6 +39,7 @@ fun RateHero(
 ) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography
+    val unavailable = stringResource(R.string.rate_unknown)
     val rate = number.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() && it > 0 }
     val max = maxOf(120f, maxGaugeHz, rate ?: 0f)
     fun fraction(hz: Float) = ((hz - 10f) / (max - 10f)).coerceIn(0f, 1f)
@@ -59,7 +63,7 @@ fun RateHero(
         val diameter = minOf(maxWidth, maxDiameter)
         Box(Modifier.width(diameter).height(diameter * 0.88f).testTag("current_reading")
             .clearAndSetSemantics {
-                contentDescription = if (rate == null) "Taxa indisponível" else "$number hertz"
+                contentDescription = if (rate == null) unavailable else "$number hertz"
             }) {
             Canvas(Modifier.fillMaxSize()) {
                 val center = Offset(size.width / 2f, size.width / 2f)

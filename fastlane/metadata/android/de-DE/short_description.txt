@@ -1,0 +1,1 @@
+Bildwiederholrate in der Statusleiste anzeigen und pro App einstellen

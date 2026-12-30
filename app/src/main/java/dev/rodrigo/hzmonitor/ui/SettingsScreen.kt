@@ -6,13 +6,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import dev.rodrigo.hzmonitor.advanced.RefreshRateControlState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import dev.rodrigo.hzmonitor.BuildConfig
 import dev.rodrigo.hzmonitor.R
+import dev.rodrigo.hzmonitor.advanced.RefreshRateControlState
 import dev.rodrigo.hzmonitor.model.*
 import dev.rodrigo.hzmonitor.settings.*
 
@@ -24,9 +24,16 @@ fun SettingsScreen(settings: AppSettings, permissions: DiagnosticState,
                    control: RefreshRateControlState = RefreshRateControlState(),
                    usageGranted: Boolean = false, openUsage: () -> Unit = {},
                    onShizuku: () -> Unit = {}, refreshShizuku: () -> Unit = {},
-                   scrollToPermissions: Boolean = false, onPermissionsShown: () -> Unit = {}) {
+                   scrollToPermissions: Boolean = false, onPermissionsShown: () -> Unit = {},
+                   scrollToUpdates: Boolean = false, onUpdatesShown: () -> Unit = {}) {
     val permissionsKnown = permissions.checkedAtMillis != null && permissions.error == null
     val listState = rememberLazyListState()
+    LaunchedEffect(scrollToUpdates) {
+        if (scrollToUpdates) {
+            listState.scrollToItem(3)
+            onUpdatesShown()
+        }
+    }
     LaunchedEffect(scrollToPermissions) {
         if (scrollToPermissions) {
             listState.scrollToItem(2) // Preferences, appearance, permissions.
@@ -48,56 +55,58 @@ fun SettingsScreen(settings: AppSettings, permissions: DiagnosticState,
     LazyColumn(modifier, state = listState,
         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        item(key = "preferences") { SectionCard("Preferências") {
-            ToggleRow("Retomar automaticamente", "Ao reiniciar o dispositivo ou reabrir o app", settings.autoStart,
+        item(key = "preferences") { SectionCard(stringResource(R.string.preferences)) {
+            ToggleRow(stringResource(R.string.resume_auto), stringResource(R.string.resume_hint), settings.autoStart,
                 { value -> update { it.copy(autoStart = value) } })
-            ToggleRow("Mostrar últimas mudanças", "", settings.showHistory,
+            ToggleRow(stringResource(R.string.show_changes), "", settings.showHistory,
                 { value -> update { it.copy(showHistory = value) } })
             val (label, state) = when (tileAdded) {
-                true -> "Adicionado" to AccessStatus.ALLOWED
-                false -> "Adicionar botão" to AccessStatus.ADD
-                null -> "Verificar ou adicionar" to AccessStatus.UNKNOWN
+                true -> stringResource(R.string.tile_added) to AccessStatus.ALLOWED
+                false -> stringResource(R.string.tile_add) to AccessStatus.ADD
+                null -> stringResource(R.string.tile_check) to AccessStatus.UNKNOWN
             }
-            SettingsAction("Painel rápido", label, addTile, state)
+            LanguagePicker()
+            SettingsAction(stringResource(R.string.quick_settings), label, addTile, state)
         } }
         item(key = "appearance") {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Heading("Aparência", Modifier.padding(horizontal = 4.dp))
+                Heading(stringResource(R.string.appearance), Modifier.padding(horizontal = 4.dp))
                 ChoiceGrid(ThemeMode.entries.map { theme ->
-                    Choice(theme.label, settings.theme == theme, tag = "theme_${theme.name}") {
+                    Choice(stringResource(theme.labelRes), settings.theme == theme, tag = "theme_${theme.name}") {
                         update { it.copy(theme = theme) }
                     }
                 }, segmented = true)
-                Text("Fonte do app", Modifier.padding(start = 4.dp, top = 6.dp),
+                Text(stringResource(R.string.font_app), Modifier.padding(start = 4.dp, top = 6.dp),
                     style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 ChoiceGrid(AppFont.entries.map { font ->
-                    Choice(font.label, settings.appFont == font, tag = "font_${font.name}") {
+                    Choice(stringResource(font.labelRes), settings.appFont == font, tag = "font_${font.name}") {
                         update { it.copy(appFont = font) }
                     }
                 }, segmented = true)
-                Text("Cores e estilo", Modifier.padding(start = 4.dp, top = 6.dp),
+                Text(stringResource(R.string.colors), Modifier.padding(start = 4.dp, top = 6.dp),
                     style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 PalettePicker(settings.palette, settings.theme) { palette -> update { it.copy(palette = palette) } }
                 StatusBarFontPicker(settings.statusBarFont) { font -> update { it.copy(statusBarFont = font) } }
             }
         }
-        item(key = "permissions") { SectionCard("Permissões") {
-            SettingsAction("Notificações", when {
-                !permissionsKnown -> "Não foi possível verificar"
-                permissions.canShowNotification -> "Permitidas"
-                permissions.channelImportance == 0 -> "Canal bloqueado"
-                else -> "Bloqueadas"
+        item(key = "permissions") { SectionCard(stringResource(R.string.permissions)) {
+            SettingsAction(stringResource(R.string.notifications), when {
+                !permissionsKnown -> stringResource(R.string.check_failed)
+                permissions.canShowNotification -> stringResource(R.string.notifications_allowed)
+                permissions.channelImportance == 0 -> stringResource(R.string.channel_blocked)
+                else -> stringResource(R.string.blocked)
             }, openNotifications, notifications)
-            SettingsAction("Bateria", when (battery) {
-                AccessStatus.UNKNOWN -> "Não foi possível verificar"
-                AccessStatus.ATTENTION -> "Segundo plano restrito"
-                AccessStatus.ALLOWED -> "Sem otimização"
-                else -> "Otimizada"
+            SettingsAction(stringResource(R.string.battery), when (battery) {
+                AccessStatus.UNKNOWN -> stringResource(R.string.check_failed)
+                AccessStatus.ATTENTION -> stringResource(R.string.background_restricted)
+                AccessStatus.ALLOWED -> stringResource(R.string.unrestricted)
+                else -> stringResource(R.string.optimized)
             }, openBattery, battery)
-            SettingsAction("Acesso ao uso", if (usageGranted) "Permitido" else "Necessário para os perfis",
+            SettingsAction(stringResource(R.string.usage_access), if (usageGranted) stringResource(R.string.allowed) else stringResource(R.string.profiles_required),
                 openUsage, if (usageGranted) AccessStatus.ALLOWED else AccessStatus.PENDING)
             ShizukuPermission(control, onShizuku, refreshShizuku)
         } }
+        item(key = "updates") { UpdatePanel() }
         item(key = "version") {
             Text("${stringResource(R.string.app_name)} · ${BuildConfig.VERSION_NAME}",
                 Modifier.fillMaxWidth().padding(4.dp), textAlign = TextAlign.Center,

@@ -12,22 +12,36 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.rodrigo.hzmonitor.ui.HzMonitorApp
 import java.util.UUID
+import dev.rodrigo.hzmonitor.settings.AppLanguage
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.contextFor(newBase))
+    }
+
     private val owner = "activity:${UUID.randomUUID()}"
+    private var showUpdates by mutableStateOf(false)
     private var startFromTile by mutableStateOf(false)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        consumeTileRequest(intent)
-        setContent { HzMonitorApp(startRequested = startFromTile, onStartRequestHandled = { startFromTile = false }) }
+        consumeRequest(intent)
+        appGraph.updates.start()
+        setContent {
+            HzMonitorApp(startRequested = startFromTile, onStartRequestHandled = { startFromTile = false },
+                showUpdates = showUpdates, onUpdatesShown = { showUpdates = false })
+        }
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        consumeTileRequest(intent)
+        consumeRequest(intent)
     }
-    private fun consumeTileRequest(intent: Intent?) {
+    private fun consumeRequest(intent: Intent?) {
+        if (intent?.action == dev.rodrigo.hzmonitor.update.Updates.SHOW_UPDATES) {
+            intent.action = null
+            showUpdates = true
+        }
         if (intent?.component == tileComponent(this) &&
             intent.getBooleanExtra(EXTRA_START_MONITOR, false)) {
             intent.removeExtra(EXTRA_START_MONITOR)

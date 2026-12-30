@@ -25,14 +25,14 @@ data class ScreenRequest(
     val changesSize: Boolean get() = size != null || resetSize
     val changesDensity: Boolean get() = density != null || resetDensity
     fun validate() {
-        require(changesSize || changesDensity) { "Escolha resolução, densidade ou ambas." }
-        require(!(size != null && resetSize) && !(density != null && resetDensity)) { "Operação inválida." }
+        require(changesSize || changesDensity) { ScreenNotice.CHOOSE_TARGET.name }
+        require(!(size != null && resetSize) && !(density != null && resetDensity)) { ScreenNotice.INVALID_OPERATION.name }
         // App guardrails, not a claim about which values a particular panel supports.
         size?.let {
             require(it.width in 200..8192 && it.height in 200..8192 &&
-                it.width.toLong() * it.height <= 33_554_432L) { "Use dimensões de 200 a 8192 px (até 33,5 milhões de pixels)." }
+                it.width.toLong() * it.height <= 33_554_432L) { ScreenNotice.DIMENSION_LIMITS.name }
         }
-        density?.let { require(it in 72..1200) { "Use uma densidade de 72 a 1200 DPI." } }
+        density?.let { require(it in 72..1200) { ScreenNotice.DENSITY_LIMITS.name } }
     }
 
     /** Keep saved presets intact, but avoid rewriting a parameter that already has the requested effective value. */
@@ -80,8 +80,8 @@ data class ScreenBackup(val before: ScreenSnapshot, val sizeChanged: Boolean, va
 data class ScreenPreset(val id: String, val name: String, val legend: String, val request: ScreenRequest) {
     fun validate() {
         require(id.isNotBlank() && id.length <= 80)
-        require(name.isNotBlank() && name.length <= 64) { "Digite um nome de até 64 caracteres." }
-        require(legend.length <= 240) { "A legenda pode ter até 240 caracteres." }
+        require(name.isNotBlank() && name.length <= 64) { ScreenNotice.NAME_LIMIT.name }
+        require(legend.length <= 240) { ScreenNotice.LEGEND_LIMIT.name }
         request.validate()
     }
 }
@@ -96,14 +96,14 @@ interface ScreenAccess {
 object ScreenOutput {
     fun dimensions(value: String): ScreenSize {
         val match = Regex("([0-9]+)[x,]([0-9]+)").matchEntire(value.trim())
-            ?: error("Resolução informada pelo sistema não reconhecida.")
+            ?: error(ScreenNotice.INVALID_RESOLUTION.name)
         val width = match.groupValues[1].toIntOrNull()?.takeIf { it > 0 }
-            ?: error("Largura inválida.")
+            ?: error(ScreenNotice.INVALID_WIDTH.name)
         val height = match.groupValues[2].toIntOrNull()?.takeIf { it > 0 }
-            ?: error("Altura inválida.")
+            ?: error(ScreenNotice.INVALID_HEIGHT.name)
         return ScreenSize(width, height)
     }
     fun setting(value: String): String? = value.trim().let { if (it == "null" || it.isEmpty()) null else it }
     fun density(value: String): Int = value.toIntOrNull()?.takeIf { it > 0 }
-        ?: error("Densidade informada pelo sistema não reconhecida.")
+        ?: error(ScreenNotice.INVALID_DENSITY.name)
 }

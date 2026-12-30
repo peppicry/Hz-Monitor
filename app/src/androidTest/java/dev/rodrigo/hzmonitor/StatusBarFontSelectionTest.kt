@@ -67,12 +67,12 @@ class StatusBarFontSelectionTest {
             compose.waitUntil(10_000) { graph.runtime.state.value.phase == ServicePhase.RUNNING &&
                 graph.display.state.value.snapshot?.powerState == Display.STATE_ON }
             val startedAt = graph.runtime.state.value.startedAtMillis
-            compose.onNodeWithText("Ajustes").performClick()
+            compose.onNodeWithText(testString(R.string.hz_nav_settings)).performClick()
             for (theme in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
                 compose.runOnIdle { graph.settings.update { it.copy(theme = theme) } }
                 openPicker()
                 capture("font-picker-${theme.name.lowercase()}")
-                compose.onNodeWithText("Fechar").performClick()
+                compose.onNodeWithText(testString(R.string.close)).performClick()
                 for (font in StatusBarFont.entries) {
                     choose(font)
                     val notification = manager.activeNotifications.single { it.id == MonitorNotification.ID }.notification
@@ -87,7 +87,7 @@ class StatusBarFontSelectionTest {
             compose.activityRule.scenario.recreate()
             openPicker()
             compose.onNodeWithTag("status_font_option_KALAM_BOLD").performScrollTo().assertIsSelected()
-            compose.onNodeWithText("Fechar").performClick()
+            compose.onNodeWithText(testString(R.string.close)).performClick()
             assertEquals(startedAt, graph.runtime.state.value.startedAtMillis)
             choose(StatusBarFont.CURRENT)
         } finally {

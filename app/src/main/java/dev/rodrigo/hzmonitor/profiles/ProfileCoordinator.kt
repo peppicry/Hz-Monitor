@@ -1,6 +1,7 @@
 package dev.rodrigo.hzmonitor.profiles
 
 import android.content.Context
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.ServiceRuntime
 import dev.rodrigo.hzmonitor.advanced.RefreshRateController
 import dev.rodrigo.hzmonitor.advanced.RefreshSettings
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class ProfileRuntimeState(
-    val message: String = "Perfis desativados",
+    val message: Int = R.string.profiles_disabled,
     val activePackage: String? = null,
     val restorationPending: Boolean = false,
     val error: Boolean = false,
@@ -99,8 +100,8 @@ class ProfileCoordinator(
             target = null
             recoverFirst = journal.pending.value
             mutable.value = ProfileRuntimeState(
-                if (journal.pending.value) "Restauração pendente. Verifique o Shizuku e tente novamente."
-                else "Não foi possível aplicar o perfil. Verifique a conexão e tente novamente.",
+                if (journal.pending.value) R.string.profiles_recovery
+                else R.string.profile_failed,
                 restorationPending = journal.pending.value, error = true,
             )
             log.event("APP_PROFILE_OPERATION_FAILED", error = error)
@@ -111,18 +112,18 @@ class ProfileCoordinator(
     private suspend fun evaluate() {
         val config = store.state.value
         if (recoverFirst) {
-            if (!restore("Restauração pendente")) return
+            if (!restore(R.string.restore_pending)) return
             recoverFirst = false
         }
         if (!eligible()) {
             val message = when {
                 config.error != null -> config.error
-                !config.enabled -> "Perfis desativados"
-                !settings.state.value.monitorRequested || runtime.state.value.phase != ServicePhase.RUNNING -> "Aguardando o monitor"
-                !environment.state.value.usageGranted -> "Permita o acesso ao uso"
-                control.state.value.access != ShizukuAccess.READY -> "Conecte e autorize o Shizuku"
-                !environment.state.value.screenReady -> "Pausado com a tela bloqueada"
-                else -> "Nenhum perfil configurado"
+                !config.enabled -> R.string.profiles_disabled
+                !settings.state.value.monitorRequested || runtime.state.value.phase != ServicePhase.RUNNING -> R.string.waiting_monitor
+                !environment.state.value.usageGranted -> R.string.grant_usage
+                control.state.value.access != ShizukuAccess.READY -> R.string.grant_shizuku
+                !environment.state.value.screenReady -> R.string.profiles_paused
+                else -> R.string.no_profiles
             }
             if (restore(message)) mutable.value = ProfileRuntimeState(message, error = config.error != null)
             if (!config.enabled || !environment.state.value.usageGranted) reader.reset()
@@ -131,13 +132,13 @@ class ProfileCoordinator(
         val pkg = reader.foregroundPackage()
         val profile = pkg?.takeUnless { it == ownPackage }?.let(config.profiles::get)
         if (profile == null) {
-            val message = if (pkg == null) "Aguardando aplicativo em primeiro plano" else "Configuração geral"
+            val message = if (pkg == null) R.string.waiting_foreground else R.string.global_settings
             if (restore(message)) mutable.value = ProfileRuntimeState(message)
             return
         }
         val rates = DisplayRates.available(display.state.value.snapshot)
         if (!profile.isAvailable(rates)) {
-            val message = "Perfil indisponível na resolução atual"
+            val message = R.string.profile_unavailable
             if (restore(message)) mutable.value = ProfileRuntimeState(message, error = true)
             return
         }
@@ -153,14 +154,14 @@ class ProfileCoordinator(
             if (!applied) return
             target = desired
         }
-        mutable.value = ProfileRuntimeState("Perfil em uso · ${profile.summary()}", activePackage = pkg)
+        mutable.value = ProfileRuntimeState(R.string.active_profile, activePackage = pkg)
     }
 
-    private suspend fun restore(message: String): Boolean {
+    private suspend fun restore(message: Int): Boolean {
         target = null
         if (!journal.pending.value) return true
         if (control.state.value.access != ShizukuAccess.READY || !control.updateAppProfile(null)) {
-            mutable.value = ProfileRuntimeState("$message · restauração pendente", restorationPending = true)
+            mutable.value = ProfileRuntimeState(message, restorationPending = true)
             return false
         }
         return true

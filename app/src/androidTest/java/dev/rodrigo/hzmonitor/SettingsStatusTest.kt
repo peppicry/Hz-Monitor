@@ -44,9 +44,9 @@ class SettingsStatusTest {
                 }
             }
         }
-        assertStatus("Painel rápido", "Adicionado")
-        assertStatus("Notificações", "Permitidas")
-        assertStatus("Bateria", "Sem otimização")
+        assertStatus(testString(R.string.quick_settings), testString(R.string.tile_added))
+        assertStatus(testString(R.string.notifications), testString(R.string.notifications_allowed))
+        assertStatus(testString(R.string.battery), testString(R.string.unrestricted))
         TestScreenshots.capture("settings-status-active-light", expectedDark = false)
 
         // An app-level grant does not override a blocked channel. Battery exemption
@@ -56,17 +56,17 @@ class SettingsStatusTest {
             tile.value = false
             settings.value = settings.value.copy(theme = ThemeMode.DARK)
         }
-        assertStatus("Painel rápido", "Adicionar botão")
-        assertStatus("Notificações", "Canal bloqueado")
-        assertStatus("Bateria", "Segundo plano restrito")
+        assertStatus(testString(R.string.quick_settings), testString(R.string.tile_add))
+        assertStatus(testString(R.string.notifications), testString(R.string.channel_blocked))
+        assertStatus(testString(R.string.battery), testString(R.string.background_restricted))
         TestScreenshots.capture("settings-status-inactive-dark", expectedDark = true)
 
         compose.runOnIdle {
             permissions.value = allowed.copy(error = "Read failed")
             tile.value = null
         }
-        assertStatus("Painel rápido", "Verificar ou adicionar")
-        listOf("Notificações", "Bateria").forEach { assertStatus(it, "Não foi possível verificar") }
+        assertStatus(testString(R.string.quick_settings), testString(R.string.tile_check))
+        listOf(testString(R.string.notifications), testString(R.string.battery)).forEach { assertStatus(it, testString(R.string.check_failed)) }
 
         // Keep the complete row clickable and the indicators visible at 200% font.
         compose.runOnIdle {
@@ -74,9 +74,9 @@ class SettingsStatusTest {
             tile.value = false
             scale.value = 2f
         }
-        assertStatus("Painel rápido", "Adicionar botão").performClick()
-        assertStatus("Notificações", "Permitidas").performClick()
-        assertStatus("Bateria", "Otimizada").performClick()
+        assertStatus(testString(R.string.quick_settings), testString(R.string.tile_add)).performClick()
+        assertStatus(testString(R.string.notifications), testString(R.string.notifications_allowed)).performClick()
+        assertStatus(testString(R.string.battery), testString(R.string.optimized)).performClick()
         compose.runOnIdle { assertEquals(listOf("tile", "notifications", "battery"), clicks) }
     }
 

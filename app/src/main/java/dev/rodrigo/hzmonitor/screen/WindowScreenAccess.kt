@@ -26,7 +26,7 @@ class WindowScreenAccess(private val userId: Int) : ScreenAccess {
         val initialDensity = call("getInitialDisplayDensity", arrayOf(integer), 0) as Int
         val baseDensity = call("getBaseDisplayDensity", arrayOf(integer), 0) as Int
         check(initial.x > 0 && initial.y > 0 && base.x > 0 && base.y > 0 && initialDensity > 0 && baseDensity > 0) {
-            "O sistema não informou os parâmetros da tela principal."
+            ScreenNotice.NO_DISPLAY_DETAILS.name
         }
         val natural = ScreenSize(initial.x, initial.y)
         val current = ScreenSize(base.x, base.y)
@@ -52,11 +52,11 @@ class WindowScreenAccess(private val userId: Int) : ScreenAccess {
     private fun call(name: String, types: Array<Class<*>>, vararg args: Any): Any? = try {
         api.getMethod(name, *types).invoke(manager, *args)
     } catch (error: InvocationTargetException) {
-        throw IllegalStateException(error.targetException.message ?: "Operação de tela recusada pelo sistema.")
+        throw IllegalStateException(error.targetException.message ?: ScreenNotice.SYSTEM_DENIED.name)
     }
     private fun checkForegroundUser() {
         val current = command(listOf("/system/bin/am", "get-current-user")).toIntOrNull()
-        check(current == userId) { "Abra o app no usuário Android que está em primeiro plano." }
+        check(current == userId) { ScreenNotice.FOREGROUND_USER.name }
     }
     private fun settings(namespace: String, key: String) = command(
         listOf("/system/bin/settings", "--user", userId.toString(), "get", namespace, key))
@@ -66,9 +66,9 @@ class WindowScreenAccess(private val userId: Int) : ScreenAccess {
         val read = FutureTask { process.inputStream.bufferedReader().use { it.readText() } }
         Thread(read, "screen-configuration-read").apply { isDaemon = true; start() }
         try {
-            check(process.waitFor(3, TimeUnit.SECONDS)) { "A consulta da tela excedeu o tempo limite." }
+            check(process.waitFor(3, TimeUnit.SECONDS)) { ScreenNotice.READ_TIMEOUT.name }
             val output = read.get(1, TimeUnit.SECONDS).trim()
-            check(process.exitValue() == 0 && output.length <= 2048) { "O sistema recusou a consulta da tela." }
+            check(process.exitValue() == 0 && output.length <= 2048) { ScreenNotice.READ_DENIED.name }
             return output
         } finally {
             if (process.isAlive) process.destroyForcibly()

@@ -42,7 +42,7 @@ class ScreenController(context: Context, private val scope: CoroutineScope, priv
         .tag("hz_screen_configuration").processNameSuffix("hz_screen_configuration").version(1).daemon(true)
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            if (binder == null) pending?.completeExceptionally(IllegalStateException("Conexão indisponível."))
+            if (binder == null) pending?.completeExceptionally(IllegalStateException(ScreenNotice.NO_CONNECTION.name))
             else {
                 remote = IScreenConfigurationService.Stub.asInterface(binder)
                 pending?.complete(requireNotNull(remote))
@@ -51,7 +51,7 @@ class ScreenController(context: Context, private val scope: CoroutineScope, priv
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             remote = null
-            pending?.completeExceptionally(IllegalStateException("Shizuku desconectado."))
+            pending?.completeExceptionally(IllegalStateException(ScreenNotice.LOST_SHIZUKU.name))
             pending = null
             mutable.update { it.copy(connected = false) }
         }
@@ -97,16 +97,16 @@ class ScreenController(context: Context, private val scope: CoroutineScope, priv
     }
     fun apply(request: ScreenRequest) = run { begin(request) }
     fun restorePrevious() = run {
-        val backup = store.data.recoveryOrigin ?: store.data.recovery ?: store.data.previous ?: error("Não há configuração anterior salva.")
+        val backup = store.data.recoveryOrigin ?: store.data.recovery ?: store.data.previous ?: error(ScreenNotice.NO_PREVIOUS.name)
         val service = requireRemote()
         val current = read(service, true)
         if (current.phase == ScreenPhase.RECOVERY_REQUIRED && current.token == store.data.recoveryToken) {
             receive(withContext(Dispatchers.IO) { ScreenCodec.session(service.cancel(requireNotNull(current.token))) })
         } else {
             check(current.phase !in setOf(ScreenPhase.PREPARED, ScreenPhase.WAITING, ScreenPhase.RECOVERY_REQUIRED)) {
-                "Conclua ou reverta o teste anterior."
+                ScreenNotice.FINISH_TEST.name
             }
-            val actual = requireNotNull(current.snapshot) { "Não foi possível verificar a configuração atual." }
+            val actual = requireNotNull(current.snapshot) { ScreenNotice.VERIFY_FAILED.name }
             if (backup.request().target(actual) == actual) {
                 // A lost daemon may have restored the screen before exiting. Only an explicit
                 // restore action plus a fresh readback may clear this orphaned recovery journal.
@@ -114,38 +114,38 @@ class ScreenController(context: Context, private val scope: CoroutineScope, priv
                     store.update { it.copy(recovery = null, recoveryToken = null, recoveryOrigin = null) }
                 }
                 publishSaved()
-                mutable.update { it.copy(session = current.copy(message = "A configuração anterior já está aplicada."), connected = true) }
+                mutable.update { it.copy(session = current.copy(message = ScreenNotice.ALREADY_RESTORED.name), connected = true) }
             } else begin(backup.request(), restoring = true)
         }
     }
     fun restoreDefault() = apply(ScreenRequest(resetSize = true, resetDensity = true))
     fun confirm() = run {
-        val token = mutable.value.session.token ?: error("Não há teste ativo.")
+        val token = mutable.value.session.token ?: error(ScreenNotice.NO_TEST.name)
         val service = requireRemote()
         receive(withContext(Dispatchers.IO) { ScreenCodec.session(service.confirm(token)) })
     }
     fun cancel() = run {
-        val token = mutable.value.session.token ?: error("Não há teste ativo.")
+        val token = mutable.value.session.token ?: error(ScreenNotice.NO_TEST.name)
         val service = requireRemote()
         receive(withContext(Dispatchers.IO) { ScreenCodec.session(service.cancel(token)) })
     }
 
     private suspend fun begin(request: ScreenRequest, restoring: Boolean = false) {
         check(store.loadError == null) { requireNotNull(store.loadError) }
-        check(restoring || store.data.recovery == null) { "Primeiro recupere a configuração anterior pendente." }
+        check(restoring || store.data.recovery == null) { ScreenNotice.RECOVER_FIRST.name }
         request.validate()
         val service = requireRemote()
 
         val effectiveRequest = if (restoring) request else {
             val current = read(service, true)
             check(current.phase !in setOf(ScreenPhase.PREPARED, ScreenPhase.WAITING, ScreenPhase.RECOVERY_REQUIRED)) {
-                "Conclua ou reverta o teste anterior."
+                ScreenNotice.FINISH_TEST.name
             }
-            val actual = requireNotNull(current.snapshot) { "Não foi possível verificar a configuração atual." }
+            val actual = requireNotNull(current.snapshot) { ScreenNotice.VERIFY_FAILED.name }
             val reduced = request.forApplicationAgainst(actual)
             if (!reduced.changesSize && !reduced.changesDensity) {
                 mutable.update {
-                    it.copy(session = current.copy(message = "Esta configuração já está aplicada."),
+                    it.copy(session = current.copy(message = ScreenNotice.ALREADY_APPLIED.name),
                         connected = true, error = null)
                 }
                 return
@@ -192,14 +192,14 @@ class ScreenController(context: Context, private val scope: CoroutineScope, priv
     private suspend fun read(service: IScreenConfigurationService, refresh: Boolean) =
         withContext(Dispatchers.IO) { ScreenCodec.session(service.state(refresh)) }
     private suspend fun requireRemote(): IScreenConfigurationService = connectionLock.withLock {
-        check(Shizuku.pingBinder()) { "Conecte o Shizuku em Ajustes para consultar e alterar a tela." }
+        check(Shizuku.pingBinder()) { ScreenNotice.CONNECT_SHIZUKU.name }
         val permission = try {
             Shizuku.checkSelfPermission()
         } catch (error: RuntimeException) {
-            throw IllegalStateException("O serviço Shizuku não respondeu à consulta de autorização.", error)
+            throw IllegalStateException(ScreenNotice.PERMISSION_TIMEOUT.name, error)
         }
         check(permission == PackageManager.PERMISSION_GRANTED) {
-            "Ative e autorize o Shizuku em Ajustes para consultar e alterar a tela."
+            ScreenNotice.AUTHORIZE_SHIZUKU.name
         }
         remote?.takeIf { it.asBinder().isBinderAlive }?.let { return@withLock it }
         val deferred = CompletableDeferred<IScreenConfigurationService>()
@@ -215,11 +215,11 @@ class ScreenController(context: Context, private val scope: CoroutineScope, priv
         scope.launch {
             try { block() }
             catch (e: CancellationException) {
-                if (e is TimeoutCancellationException) mutable.update { it.copy(error = "A conexão com o Shizuku excedeu o tempo limite.") }
+                if (e is TimeoutCancellationException) mutable.update { it.copy(error = ScreenNotice.SHIZUKU_TIMEOUT.name) }
                 else throw e
             } catch (e: Exception) {
                 log.event("SCREEN_CONFIGURATION_FAILED", error = e)
-                mutable.update { it.copy(error = e.message?.take(240) ?: "Não foi possível concluir a operação.",
+                mutable.update { it.copy(error = e.message?.take(240) ?: ScreenNotice.OPERATION_FAILED.name,
                     connected = runCatching { Shizuku.pingBinder() && remote?.asBinder()?.isBinderAlive == true &&
                         Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)) }
             } finally {

@@ -32,7 +32,7 @@ class ScreenConfigurationUiTest {
         compose.onNodeWithTag("screen_save").performScrollTo().performClick()
         compose.onNodeWithTag("screen_preset_name").performTextInput("Uso diário")
         compose.onNodeWithTag("screen_preset_legend").performTextInput("Minha configuração de leitura")
-        compose.onNodeWithText("Salvar", substring = false).performClick()
+        compose.onNodeWithText(testString(R.string.save), substring = false).performClick()
         compose.runOnIdle {
             assertEquals(0, applications)
             assertEquals("Uso diário", saved?.name)
@@ -50,8 +50,8 @@ class ScreenConfigurationUiTest {
             onSave = { _, _, _, _ -> }, onDelete = {}, onRefresh = {}, onPrevious = {}, onDefault = {},
             onConfirm = {}, onCancel = {}, onOpenPermissions = {}, modifier = Modifier.fillMaxSize().safeDrawingPadding()) } } }
         // LazyColumn does not compose off-screen presets until scrolled into view.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Editar"))
-        compose.onNodeWithText("Editar").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(testString(R.string.edit)))
+        compose.onNodeWithText(testString(R.string.edit)).performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("screen_density"))
         compose.onNodeWithTag("screen_density").assertTextContains("400")
         compose.onNodeWithTag("screen_width").assertDoesNotExist()
@@ -67,10 +67,10 @@ class ScreenConfigurationUiTest {
             5_000L, onApply = {}, onSave = { _, _, _, _ -> }, onDelete = {}, onRefresh = {},
             onPrevious = {}, onDefault = {}, onConfirm = {}, onCancel = {}, onOpenPermissions = {},
             modifier = Modifier.fillMaxSize().safeDrawingPadding()) } } }
-        compose.onNodeWithText("Aplicando configuração…").assertIsDisplayed()
-        compose.onNodeWithText("Verificando os valores no Android…").assertIsDisplayed()
-        compose.onNodeWithText("Manter", substring = false).assertDoesNotExist()
-        compose.onNodeWithText("Reverter agora", substring = false).assertDoesNotExist()
+        compose.onNodeWithText(testString(R.string.applying)).assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.checking_android)).assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.keep), substring = false).assertDoesNotExist()
+        compose.onNodeWithText(testString(R.string.revert_now), substring = false).assertDoesNotExist()
     }
 
     @Test fun expiredPreviewCannotBeConfirmedAndUsesAbsoluteDeadline() {
@@ -81,13 +81,13 @@ class ScreenConfigurationUiTest {
             now.longValue, onApply = {}, onSave = { _, _, _, _ -> }, onDelete = {}, onRefresh = {},
             onPrevious = {}, onDefault = {}, onConfirm = { confirmations++ }, onCancel = {}, onOpenPermissions = {},
             modifier = Modifier.fillMaxSize().safeDrawingPadding()) } } }
-        compose.onNodeWithText("Reversão em 15 s").assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.revert_countdown, 15)).assertIsDisplayed()
         TestScreenshots.capture("screen-configuration-confirmation")
-        compose.onNodeWithText("Manter", substring = false).assertIsEnabled()
-        compose.onNodeWithText("Reverter agora", substring = false).assertIsEnabled()
+        compose.onNodeWithText(testString(R.string.keep), substring = false).assertIsEnabled()
+        compose.onNodeWithText(testString(R.string.revert_now), substring = false).assertIsEnabled()
         compose.runOnIdle { now.longValue = 20_000L }
-        compose.onNodeWithText("Reversão em 0 s").assertIsDisplayed()
-        compose.onNodeWithText("Manter", substring = false).assertIsNotEnabled()
+        compose.onNodeWithText(testString(R.string.revert_countdown, 0)).assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.keep), substring = false).assertIsNotEnabled()
         compose.runOnIdle { assertEquals(0, confirmations) }
     }
 }

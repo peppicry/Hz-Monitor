@@ -65,6 +65,7 @@ class ServiceRuntime {
 }
 class AppGraph(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val updates by lazy { dev.rodrigo.hzmonitor.update.Updates(context, scope) }
     val log = DiagnosticLog(context)
     val settings = SettingsStore(context)
     val tilePresence = TilePresenceStore(context, log)

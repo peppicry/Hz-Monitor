@@ -5,21 +5,22 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import dev.rodrigo.hzmonitor.profiles.ProfileSession
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import dev.rodrigo.hzmonitor.display.DisplayRepository
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.display.DisplayRates
+import dev.rodrigo.hzmonitor.display.DisplayRepository
+import dev.rodrigo.hzmonitor.profiles.ProfileSession
 import dev.rodrigo.hzmonitor.util.DiagnosticLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
@@ -40,7 +41,7 @@ data class RefreshRateControlState(
     val originalSaved: Boolean = false,
     val busy: Boolean = false,
     val confirmed: Boolean? = null,
-    val result: String? = null,
+    val result: Int? = null,
 )
 
 class RefreshRateController(
@@ -121,7 +122,7 @@ class RefreshRateController(
         refresh()
     }
 
-    fun refresh() = runOperation("Não foi possível consultar o Shizuku.") { refreshInternal() }
+    fun refresh() = runOperation(R.string.shizuku_read_failed) { refreshInternal() }
 
     // Read-only fallback for firmware that restricts direct access to this setting.
     // Reuse existing authorization; never request permission or change a setting here.
@@ -157,7 +158,7 @@ class RefreshRateController(
     }
 
     // Main-thread callers take the lock before launching: rapid taps cannot queue conflicting writes.
-    private fun runOperation(message: String, block: suspend () -> Unit) {
+    private fun runOperation(message: Int, block: suspend () -> Unit) {
         if (!operation.tryLock()) return
         mutable.update { it.copy(busy = true) }
         scope.launch {
@@ -175,7 +176,7 @@ class RefreshRateController(
     }
 
     fun requestPermission() {
-        runOperation("Falha ao solicitar autorização.") {
+        runOperation(R.string.authorization_failed) {
             if (!Shizuku.pingBinder()) {
                 refreshInternal()
                 return@runOperation
@@ -187,7 +188,7 @@ class RefreshRateController(
                     mutable.update {
                         it.copy(
                             access = ShizukuAccess.PERMISSION_DENIED,
-                            result = "A permissão do Hz Monitor foi negada no Shizuku."
+                            result = R.string.access_denied
                         )
                     }
                 } else {
@@ -195,7 +196,7 @@ class RefreshRateController(
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                fail("Falha ao solicitar a permissão do Shizuku.", error)
+                fail(R.string.permission_failed, error)
             }
         }
     }
@@ -206,7 +207,7 @@ class RefreshRateController(
     fun applyMinimum(minHz: Float?) = applySingleMinimum(minHz)
     fun applyMaximum(maxHz: Float?) = applySingleMaximum(maxHz)
 
-    fun restoreOriginal() = runOperation("Não foi possível restaurar os valores anteriores.") {
+    fun restoreOriginal() = runOperation(R.string.restore_failed) {
         if (!prefs.getBoolean(PREF_ORIGINAL_SAVED, false)) return@runOperation
         check(!backupPersistenceFailed) { "Restart required after a backup storage error" }
         if (!ensureReady()) return@runOperation
@@ -237,7 +238,7 @@ class RefreshRateController(
         }
         mutable.update {
             it.copy(minSetting = after.minimum, peakSetting = after.peak, originalSaved = false,
-                confirmed = true, result = "Configuração anterior restaurada.")
+                confirmed = true, result = R.string.restored)
         }
         display.refresh("refresh_control_restore")
         log.event("REFRESH_LIMITS_RESTORED")
@@ -284,7 +285,7 @@ class RefreshRateController(
     }
 
     private fun applyLimits(minHz: Float, maxHz: Float, action: String) =
-        runOperation("Não foi possível alterar a preferência de Hz.") {
+        runOperation(R.string.rate_change_failed) {
             validateLimits(minHz, maxHz)
             if (!ensureReady()) return@runOperation
             mutable.update { it.copy(result = null, confirmed = null) }
@@ -298,14 +299,14 @@ class RefreshRateController(
             val after = withContext(Dispatchers.IO) { SettingsTransaction(access).apply(before, target) }
             mutable.update {
                 it.copy(access = ShizukuAccess.READY, minSetting = after.minimum, peakSetting = after.peak,
-                    confirmed = true, result = "Preferência salva.")
+                    confirmed = true, result = R.string.preference_saved)
             }
             display.refresh("refresh_control_apply")
             log.event("REFRESH_LIMITS_CONFIRMED", "action=$action requested=$target read=$after")
         }
 
     private fun applySingleMinimum(minHz: Float?) =
-        runOperation("Não foi possível alterar o mínimo de Hz.") {
+        runOperation(R.string.minimum_failed) {
             if (!ensureReady()) return@runOperation
             mutable.update { it.copy(result = null, confirmed = null) }
             val service = requireRemote()
@@ -332,14 +333,14 @@ class RefreshRateController(
             }
             mutable.update {
                 it.copy(access = ShizukuAccess.READY, minSetting = after.minimum, peakSetting = after.peak,
-                    confirmed = true, result = if (requested == null) "Mínimo sem limite." else "Mínimo salvo.")
+                    confirmed = true, result = if (requested == null) R.string.minimum_unset else R.string.minimum_saved)
             }
             display.refresh("refresh_control_minimum")
             log.event("REFRESH_MINIMUM_CONFIRMED", "requested=${requested ?: "default"} before=$before read=$after")
         }
 
     private fun applySingleMaximum(maxHz: Float?) =
-        runOperation("Não foi possível alterar o máximo de Hz.") {
+        runOperation(R.string.maximum_failed) {
             if (!ensureReady()) return@runOperation
             mutable.update { it.copy(result = null, confirmed = null) }
             val service = requireRemote()
@@ -367,7 +368,7 @@ class RefreshRateController(
             }
             mutable.update {
                 it.copy(access = ShizukuAccess.READY, minSetting = after.minimum, peakSetting = after.peak,
-                    confirmed = true, result = if (requested == null) "Máximo sem limite." else "Máximo salvo.")
+                    confirmed = true, result = if (requested == null) R.string.maximum_unset else R.string.maximum_saved)
             }
             display.refresh("refresh_control_maximum")
             log.event("REFRESH_MAXIMUM_CONFIRMED", "requested=${requested ?: "default"} before=$before read=$after")
@@ -535,8 +536,8 @@ class RefreshRateController(
         false
     }
 
-    private fun fail(message: String, error: Exception) {
-        log.event("REFRESH_CONTROL_FAILED", message, error)
+    private fun fail(message: Int, error: Exception) {
+        log.event("REFRESH_CONTROL_FAILED", appContext.getString(message), error)
         val connected = Shizuku.pingBinder()
         val permission = if (connected) runCatching { Shizuku.checkSelfPermission() } else null
         val authorizationUnavailable = permission?.isFailure == true ||
@@ -554,10 +555,10 @@ class RefreshRateController(
                 originalSaved = prefs.getBoolean(PREF_ORIGINAL_SAVED, false),
                 result = when (error) {
                     is SettingsWriteException -> if (error.rolledBack) {
-                        "Alteração não aplicada. Os valores anteriores foram mantidos."
-                    } else "Alteração incompleta. Reconecte o Shizuku e restaure a configuração anterior."
+                        R.string.rate_unchanged
+                    } else R.string.rate_incomplete
                     else -> if (authorizationUnavailable) {
-                        "A operação de autorização está indisponível no serviço Shizuku conectado."
+                        R.string.auth_unavailable
                     } else message
                 })
         }

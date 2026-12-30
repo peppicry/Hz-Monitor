@@ -36,11 +36,11 @@ class ScreenTransaction(
     @Synchronized fun prepare(value: ScreenRequest): ScreenSession {
         value.validate()
         check(session.phase !in setOf(ScreenPhase.PREPARED, ScreenPhase.WAITING, ScreenPhase.RECOVERY_REQUIRED)) {
-            "Conclua ou reverta o teste anterior."
+            ScreenNotice.FINISH_TEST.name
         }
         val before = access.read()
         val target = value.target(before)
-        check(target != before) { "Esta configuração já está aplicada." }
+        check(target != before) { ScreenNotice.ALREADY_APPLIED.name }
         request = value
         sizeWritten = false
         densityWritten = false
@@ -53,7 +53,7 @@ class ScreenTransaction(
         timeout = scheduler.schedule(30_000L) {
             synchronized(this) {
                 if (session.token == token && session.phase == ScreenPhase.PREPARED) {
-                    rollbackInternal("A aplicação excedeu o tempo de segurança.")
+                    rollbackInternal(ScreenNotice.TEST_TIMEOUT.name)
                 }
             }
         }
@@ -62,10 +62,10 @@ class ScreenTransaction(
 
     @Synchronized fun apply(token: String): ScreenSession {
         requireToken(token)
-        check(session.phase == ScreenPhase.PREPARED) { "Teste não preparado." }
+        check(session.phase == ScreenPhase.PREPARED) { ScreenNotice.NOT_PREPARED.name }
         val value = requireNotNull(request)
         val before = requireNotNull(session.backup).before
-        check(access.read() == before) { "A tela mudou desde a preparação. Cancele e tente novamente." }
+        check(access.read() == before) { ScreenNotice.DISPLAY_CHANGED.name }
         try {
             if (value.changesSize) {
                 sizeWritten = true // Also restore after a write that throws after making a partial change.
@@ -79,9 +79,9 @@ class ScreenTransaction(
             if (value.changesSize && !value.changesDensity && actual.overrideDensity != before.overrideDensity) {
                 densityWritten = true
             }
-            check(value.matches(before, actual)) { "O sistema não confirmou os valores solicitados." }
+            check(value.matches(before, actual)) { ScreenNotice.UNCONFIRMED.name }
             if (clock() >= session.deadline) {
-                return rollbackInternal("A aplicação excedeu o tempo de segurança.")
+                return rollbackInternal(ScreenNotice.TEST_TIMEOUT.name)
             }
 
             // Only now expose the confirmation window. The user receives the full 20 seconds.
@@ -91,32 +91,32 @@ class ScreenTransaction(
             timeout = scheduler.schedule(20_000L) {
                 synchronized(this) {
                     if (session.token == token && session.phase == ScreenPhase.WAITING) {
-                        rollbackInternal("Tempo de confirmação encerrado.")
+                        rollbackInternal(ScreenNotice.CONFIRMATION_TIMEOUT.name)
                     }
                 }
             }
         } catch (error: Exception) {
-            rollbackInternal("Não foi possível aplicar: ${error.message.orEmpty().take(160)}")
+            rollbackInternal(ScreenNotice.failure(ScreenNotice.APPLY_FAILED, error))
         }
         return session
     }
 
     @Synchronized fun confirm(token: String): ScreenSession {
         requireToken(token)
-        check(session.phase == ScreenPhase.WAITING) { "Não há teste aguardando confirmação." }
-        if (clock() >= session.deadline) return rollbackInternal("Tempo de confirmação encerrado.")
+        check(session.phase == ScreenPhase.WAITING) { ScreenNotice.NO_CONFIRMATION.name }
+        if (clock() >= session.deadline) return rollbackInternal(ScreenNotice.CONFIRMATION_TIMEOUT.name)
         try {
             val actual = access.read()
             check(requireNotNull(request).matches(requireNotNull(session.backup).before, actual)) {
-                "Os valores mudaram durante o teste."
+                ScreenNotice.CHANGED_TEST.name
             }
             // A slow verification must not accept an expired confirmation.
-            if (clock() >= session.deadline) return rollbackInternal("Tempo de confirmação encerrado.")
+            if (clock() >= session.deadline) return rollbackInternal(ScreenNotice.CONFIRMATION_TIMEOUT.name)
             timeout?.cancel()
             session = session.copy(phase = ScreenPhase.CONFIRMED, deadline = 0, snapshot = actual,
-                message = "Configuração mantida.")
+                message = ScreenNotice.KEPT.name)
         } catch (error: Exception) {
-            rollbackInternal("Confirmação não concluída: ${error.message.orEmpty().take(160)}")
+            rollbackInternal(ScreenNotice.failure(ScreenNotice.CONFIRMATION_FAILED, error))
         }
         return session
     }
@@ -124,7 +124,7 @@ class ScreenTransaction(
     @Synchronized fun cancel(token: String): ScreenSession {
         requireToken(token)
         check(session.phase in setOf(ScreenPhase.PREPARED, ScreenPhase.WAITING, ScreenPhase.RECOVERY_REQUIRED)) {
-            "Este teste já foi encerrado."
+            ScreenNotice.TEST_FINISHED.name
         }
         return rollbackInternal(null)
     }
@@ -135,7 +135,7 @@ class ScreenTransaction(
     }
 
     private fun requireToken(token: String) {
-        require(token.isNotEmpty() && token == session.token) { "Identificador de teste inválido." }
+        require(token.isNotEmpty() && token == session.token) { ScreenNotice.INVALID_TEST.name }
     }
 
     private fun rollbackInternal(reason: String?): ScreenSession {
@@ -154,13 +154,13 @@ class ScreenTransaction(
         try {
             actual = access.read()
             check((!sizeWritten || actual.overrideSize == before.overrideSize) &&
-                (!densityWritten || actual.overrideDensity == before.overrideDensity)) { "Restauração não confirmada." }
+                (!densityWritten || actual.overrideDensity == before.overrideDensity)) { ScreenNotice.RESTORE_UNCONFIRMED.name }
         } catch (e: Exception) { failures.add(e) }
         session = session.copy(
             phase = if (failures.isEmpty()) ScreenPhase.RESTORED else ScreenPhase.RECOVERY_REQUIRED,
             deadline = 0, snapshot = actual ?: session.snapshot,
-            message = if (failures.isEmpty()) listOfNotNull(reason, "Configuração anterior restaurada.").joinToString(" ")
-                else "Restauração não confirmada. Reconecte o Shizuku e tente reverter novamente.",
+            message = if (failures.isEmpty()) listOfNotNull(reason, ScreenNotice.RESTORED.name).joinToString("|")
+                else ScreenNotice.RETRY_RESTORE.name,
         )
         return session
     }

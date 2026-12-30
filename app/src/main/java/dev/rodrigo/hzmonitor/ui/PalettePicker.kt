@@ -1,9 +1,5 @@
 package dev.rodrigo.hzmonitor.ui
 
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.runtime.remember
-import dev.rodrigo.hzmonitor.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,16 +10,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.settings.ColorPalette
 import dev.rodrigo.hzmonitor.settings.ThemeMode
 
@@ -74,7 +75,7 @@ private fun PaletteOption(palette: ColorPalette, sample: ColorScheme, selected: 
                 HzIcon(R.drawable.sym_check, Modifier.size(22.dp), sample.onPrimary)
             }
         }
-        Text(palette.label, style = MaterialTheme.typography.labelMedium, color = colors.onSurface,
+        Text(stringResource(palette.labelRes), style = MaterialTheme.typography.labelMedium, color = colors.onSurface,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }
@@ -92,7 +93,7 @@ private fun SystemPaletteOption(sample: ColorScheme, selected: Boolean, enabled:
                 listOf(sample.primary, sample.secondary, sample.tertiary, sample.primaryContainer)
                     .forEachIndexed { index, color -> drawArc(color, index * 90f, 90f, useCenter = true) }
             }
-            Text(if (enabled) ColorPalette.DYNAMIC.label else "Cores do sistema indisponíveis",
+            Text(if (enabled) stringResource(ColorPalette.DYNAMIC.labelRes) else stringResource(R.string.dynamic_unavailable),
                 Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurface, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
             RadioButton(selected = selected, onClick = null, enabled = enabled)

@@ -1,43 +1,46 @@
 package dev.rodrigo.hzmonitor.ui
 
 import android.content.Intent
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalDensity
-import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.rodrigo.hzmonitor.R
-import dev.rodrigo.hzmonitor.appGraph
 import dev.rodrigo.hzmonitor.advanced.ShizukuAccess
+import dev.rodrigo.hzmonitor.appGraph
 import dev.rodrigo.hzmonitor.quicksettings.TilePlacement
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = false, onStartRequestHandled: () -> Unit = {}) {
+fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = false, onStartRequestHandled: () -> Unit = {},
+                 showUpdates: Boolean = false, onUpdatesShown: () -> Unit = {}) {
     val display by vm.display.collectAsStateWithLifecycle()
     val service by vm.service.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -62,7 +65,7 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
         } catch (error: Exception) {
             context.appGraph.log.event("NOTIFICATION_SETTINGS_FAILED", error = error)
-            scope.launch { snackbar.showSnackbar("Não foi possível abrir as permissões.") }
+            scope.launch { snackbar.showSnackbar(context.getString(R.string.open_permissions_failed)) }
         }
     }
     fun openPermissions() {
@@ -71,12 +74,40 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
         showPermissions = true
         selectedScreen = 2
     }
+    var updatesRequested by rememberSaveable { mutableStateOf(false) }
+    fun openUpdates() {
+        profilesOpen = false
+        screenConfigurationOpen = false
+        showPermissions = false
+        updatesRequested = true
+        selectedScreen = 2
+    }
+    LaunchedEffect(showUpdates) {
+        if (showUpdates) {
+            openUpdates()
+            onUpdatesShown()
+        }
+    }
+    val updates = context.appGraph.updates
+    val available by remember(updates) {
+        updates.state.map { if (it.automatic) it.release?.version else null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    var shownVersion by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(available) {
+        val version = available ?: return@LaunchedEffect
+        if (version != shownVersion && !updates.alertsEnabled() && !screenConfigurationOpen) {
+            shownVersion = version
+            if (snackbar.showSnackbar(context.getString(R.string.update_available, version),
+                actionLabel = context.getString(R.string.update_view), duration = SnackbarDuration.Long)
+                == SnackbarResult.ActionPerformed) openUpdates()
+        }
+    }
     fun requestMonitor() {
         vm.refreshDiagnostics()
         if (vm.diagnostics.value.canShowNotification) vm.start()
         else {
             openPermissions()
-            scope.launch { snackbar.showSnackbar("Permita notificações para ativar o monitor.") }
+            scope.launch { snackbar.showSnackbar(context.getString(R.string.notifications_needed)) }
         }
     }
     val toggle: (Boolean) -> Unit = { enabled -> if (enabled) requestMonitor() else vm.stop() }
@@ -90,7 +121,7 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
         try { context.startActivity(intent) }
         catch (e: Exception) {
             context.appGraph.log.event("SETTINGS_OPEN_FAILED", intent.action.orEmpty(), e)
-            scope.launch { snackbar.showSnackbar("Não foi possível abrir esta configuração.") }
+            scope.launch { snackbar.showSnackbar(context.getString(R.string.open_settings_failed)) }
         }
     }
     fun openShizuku() {
@@ -100,10 +131,10 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
                 context.startActivity(launch)
             } catch (e: Exception) {
                 context.appGraph.log.event("SHIZUKU_OPEN_FAILED", error = e)
-                scope.launch { snackbar.showSnackbar("Não foi possível abrir o Shizuku.") }
+                scope.launch { snackbar.showSnackbar(context.getString(R.string.shizuku_open_failed)) }
             }
         } else {
-            scope.launch { snackbar.showSnackbar("Shizuku não está instalado.") }
+            scope.launch { snackbar.showSnackbar(context.getString(R.string.shizuku_missing)) }
         }
     }
 
@@ -130,9 +161,9 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
 
     HzTheme(settings) {
         val title = when {
-            screen == 1 && screenConfigurationOpen -> "Resolução e densidade"
-            screen == 1 && profilesOpen -> "Perfis por aplicativo"
-            screen == 1 -> "Controle de tela"
+            screen == 1 && screenConfigurationOpen -> stringResource(R.string.resolution_density)
+            screen == 1 && profilesOpen -> stringResource(R.string.app_profiles)
+            screen == 1 -> stringResource(R.string.display_controls)
             else -> stringResource(R.string.hz_nav_settings)
         }
         val showingControlSubpage = screen == 1 && (profilesOpen || screenConfigurationOpen)
@@ -238,6 +269,7 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
                                             "package:${context.packageName}".toUri()))
                                     },
                                     onShizuku = ::shizukuAction, refreshShizuku = vm::refreshAdvancedControls,
+                                    scrollToUpdates = updatesRequested, onUpdatesShown = { updatesRequested = false },
                                     scrollToPermissions = showPermissions,
                                     onPermissionsShown = { showPermissions = false },
                                 )

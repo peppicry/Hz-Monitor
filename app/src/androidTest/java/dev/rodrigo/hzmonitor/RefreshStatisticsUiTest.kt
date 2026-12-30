@@ -18,9 +18,9 @@ class RefreshStatisticsUiTest {
         compose.setContent { HzTheme(AppSettings()) {
             RefreshStatisticsCard(RefreshStatisticsSnapshot(), onReset = {})
         } }
-        compose.onNodeWithText("Estatísticas da sessão").assertIsDisplayed()
-        compose.onNodeWithText("Histórico · 60 s").performClick()
-        compose.onNodeWithText("Sem leituras neste intervalo").assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.session_stats)).assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.history)).performClick()
+        compose.onNodeWithText(testString(R.string.history_empty)).assertIsDisplayed()
         compose.onNodeWithTag("refresh_statistics_chart").assertDoesNotExist()
         compose.onAllNodesWithText("—", useUnmergedTree = true).assertCountEquals(3)
         compose.onNodeWithTag("reset_statistics").assertIsNotEnabled()
@@ -36,11 +36,11 @@ class RefreshStatisticsUiTest {
                     RefreshRateSpan(40_000L, 60_000L, 120f))), onReset = {})
         } }
         compose.onNodeWithTag("refresh_statistics_chart").assertDoesNotExist()
-        compose.onNodeWithText("Histórico · 60 s").performClick()
+        compose.onNodeWithText(testString(R.string.history)).performClick()
         compose.onNodeWithTag("refresh_statistics_chart").assertIsDisplayed()
         compose.onNodeWithText("−60 s").assertIsDisplayed()
-        compose.onNodeWithText("Agora").assertIsDisplayed()
-        compose.onNodeWithText("Ocultar histórico").performClick()
+        compose.onNodeWithText(testString(R.string.now)).assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.hide_history)).performClick()
         compose.onNodeWithTag("refresh_statistics_chart").assertDoesNotExist()
     }
 
@@ -50,7 +50,7 @@ class RefreshStatisticsUiTest {
             RefreshStatisticsCard(RefreshStatisticsSnapshot(minimumHz = 60f,
                 averageHz = 60.0, maximumHz = 60f, active = true), onReset = { resets++ })
         } }
-        compose.onNodeWithContentDescription("Reiniciar estatísticas").performClick()
+        compose.onNodeWithContentDescription(testString(R.string.reset_stats)).performClick()
         compose.runOnIdle { assertEquals(1, resets) }
     }
 }

@@ -26,17 +26,17 @@ class TilePresenceTest {
             shell("cmd statusbar add-tile $component")
             compose.waitUntil(10_000) { graph.tilePresence.state.value == true }
             assertEquals(true, TilePresenceStore(context, graph.log).state.value)
-            compose.onNodeWithText("Ajustes").performClick()
-            tileRow("Adicionado")
+            compose.onNodeWithText(testString(R.string.hz_nav_settings)).performClick()
+            tileRow(testString(R.string.tile_added))
             compose.activityRule.scenario.recreate()
-            tileRow("Adicionado").performClick()
+            tileRow(testString(R.string.tile_added)).performClick()
             compose.waitUntil(5_000) {
-                compose.onAllNodesWithText("O botão já está no painel rápido.").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText(testString(R.string.tile_already)).fetchSemanticsNodes().isNotEmpty()
             }
             val revisionBeforeRemoval = graph.tilePresence.revision
             shell("cmd statusbar remove-tile $component")
             compose.waitUntil(10_000) { graph.tilePresence.state.value == false }
-            tileRow("Adicionar botão")
+            tileRow(testString(R.string.tile_add))
             assertEquals(false, TilePresenceStore(context, graph.log).state.value)
             compose.runOnIdle {
                 // A late result from an earlier dialog must not undo the removal.
@@ -49,7 +49,7 @@ class TilePresenceTest {
     }
 
     private fun tileRow(state: String): SemanticsNodeInteraction =
-        compose.onNodeWithText("Painel rápido").performScrollTo().assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithText(testString(R.string.quick_settings)).performScrollTo().assertIsDisplayed().assertHasClickAction()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state))
 
     private fun shell(command: String): String =

@@ -37,10 +37,10 @@ class UiReorganizationTest {
                 onOpenPermissions = { permissionsOpened = true })
         } } }
         compose.onNodeWithText("Shizuku").assertDoesNotExist()
-        compose.onNodeWithText("Autorizar Hz Monitor").assertDoesNotExist()
-        compose.onNodeWithText("Padrão do sistema").assertDoesNotExist()
-        compose.onNodeWithTag("rate_summary").assertTextEquals("Limites não confirmados")
-        compose.onNodeWithText("Abrir permissões").performScrollTo().performClick()
+        compose.onNodeWithText(testString(R.string.authorize)).assertDoesNotExist()
+        compose.onNodeWithText(testString(R.string.system_default)).assertDoesNotExist()
+        compose.onNodeWithTag("rate_summary").assertTextEquals(testString(R.string.limits_unconfirmed))
+        compose.onNodeWithText(testString(R.string.open_permissions)).performScrollTo().performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("open_app_profiles"))
         compose.onNodeWithTag("open_app_profiles").performClick()
         compose.runOnIdle { assertTrue(profilesOpened); assertTrue(permissionsOpened) }
@@ -56,18 +56,18 @@ class UiReorganizationTest {
         } } }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Shizuku"))
         compose.onNodeWithText("Shizuku").performScrollTo().assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Autorização necessária"))
-        compose.onNodeWithText("Autorizar Hz Monitor").performScrollTo().performClick()
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, testString(R.string.authorization_needed)))
+        compose.onNodeWithText(testString(R.string.authorize)).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, actionCount); control = control.copy(access = ShizukuAccess.READY); usage = true }
         compose.onNodeWithText("Shizuku").performScrollTo().assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Conectado e autorizado"))
-        compose.onNodeWithText("Acesso ao uso").performScrollTo().assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Permitido"))
-        compose.onNodeWithText("Autorizar Hz Monitor").assertDoesNotExist()
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, testString(R.string.connected)))
+        compose.onNodeWithText(testString(R.string.usage_access)).performScrollTo().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, testString(R.string.allowed)))
+        compose.onNodeWithText(testString(R.string.authorize)).assertDoesNotExist()
         compose.runOnIdle { control = control.copy(access = ShizukuAccess.NOT_RUNNING) }
         compose.onNodeWithText("Shizuku").performScrollTo().assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Desconectado"))
-        compose.onNodeWithText("Perfis por aplicativo").assertDoesNotExist()
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, testString(R.string.disconnected)))
+        compose.onNodeWithText(testString(R.string.app_profiles)).assertDoesNotExist()
     }
 
     @Test fun profileSearchKeepsGroupsUpdatedAfterRemovingAProfile() {
@@ -81,13 +81,13 @@ class UiReorganizationTest {
         } } }
         compose.onNodeWithTag("profile_search").performTextInput("video")
         compose.onNodeWithTag("profile_list").performScrollToNode(hasTestTag("profile_app_${app.packageName}"))
-        compose.onNodeWithText("Com perfil (1)").assertExists()
+        compose.onNodeWithText(testString(R.string.with_profile) + " (1)").assertExists()
         compose.onAllNodesWithTag("profile_app_${app.packageName}").assertCountEquals(1)
-        compose.onNodeWithText("Acesso ao uso").assertDoesNotExist()
+        compose.onNodeWithText(testString(R.string.usage_access)).assertDoesNotExist()
         compose.runOnIdle { config = config.copy(profiles = emptyMap()) }
         compose.onNodeWithTag("profile_list").performScrollToNode(hasTestTag("profile_app_${app.packageName}"))
-        compose.onNodeWithText("Com perfil (1)").assertDoesNotExist()
-        compose.onNodeWithText("Sem perfil (1)").assertExists()
+        compose.onNodeWithText(testString(R.string.with_profile) + " (1)").assertDoesNotExist()
+        compose.onNodeWithText(testString(R.string.without_profile) + " (1)").assertExists()
         compose.onAllNodesWithTag("profile_app_${app.packageName}").assertCountEquals(1)
         compose.onNodeWithTag("profile_search").assertTextContains("video")
     }

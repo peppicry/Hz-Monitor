@@ -2,6 +2,7 @@ package dev.rodrigo.hzmonitor.display
 
 import org.junit.Assert.*
 import org.junit.Test
+import dev.rodrigo.hzmonitor.R
 
 class DisplaySizeParserTest {
     @Test fun usesTheOverrideInsteadOfTheVideoMode() {
@@ -36,8 +37,8 @@ class DisplaySizeParserTest {
     }
 
     @Test fun unknownHdrIsDifferentFromConfirmedLackOfSupport() {
-        assertEquals("Não informado", DisplayDetails().hdrLabel)
-        assertEquals("Não suportado", DisplayDetails(hdrFormats = emptyList()).hdrLabel)
-        assertEquals("HDR10 · HLG", DisplayDetails(hdrFormats = listOf("HDR10", "HLG", "HDR10")).hdrLabel)
+        assertEquals(R.string.not_reported.toString(), DisplayDetails().hdrLabel { it.toString() })
+        assertEquals(R.string.unsupported.toString(), DisplayDetails(hdrFormats = emptyList()).hdrLabel { it.toString() })
+        assertEquals("HDR10 · HLG", DisplayDetails(hdrFormats = listOf("HDR10", "HLG", "HDR10")).hdrLabel { it.toString() })
     }
 }

@@ -10,9 +10,11 @@ android {
         minSdk = 26
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 24
-        versionName = "1.6.0"
+        versionCode = 25
+        versionName = "1.7.0"
     }
+    // Keep every translation available offline, including app bundle installations.
+    bundle { language { enableSplit = false } }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -54,4 +56,3 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
-

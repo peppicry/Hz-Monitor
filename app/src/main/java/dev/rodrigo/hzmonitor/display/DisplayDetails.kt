@@ -1,5 +1,7 @@
 package dev.rodrigo.hzmonitor.display
 
+import dev.rodrigo.hzmonitor.R
+
 data class DisplayDimensions(val width: Int, val height: Int) {
     val label: String get() = "$width × $height"
 }
@@ -9,8 +11,8 @@ data class AppliedResolution(val base: DisplayDimensions, val overrideSize: Disp
     val forced: Boolean get() = overrideSize != null && overrideSize != base
 }
 
-enum class BrightnessMode(val label: String) {
-    AUTOMATIC("Automático"), MANUAL("Manual"), UNKNOWN("Não informado")
+enum class BrightnessMode(val labelRes: Int) {
+    AUTOMATIC(R.string.automatic), MANUAL(R.string.manual), UNKNOWN(R.string.not_reported)
 }
 
 data class DisplayDetails(
@@ -20,10 +22,10 @@ data class DisplayDetails(
     val smallestWidthDp: Int? = null,
     val brightness: BrightnessMode = BrightnessMode.UNKNOWN,
 ) {
-    val hdrLabel: String get() = when {
-        hdrFormats == null -> "Não informado"
-        hdrFormats.isEmpty() -> "Não suportado"
-        else -> hdrFormats.distinct().joinToString(" · ")
+    fun hdrLabel(text: (Int) -> String): String = when {
+        hdrFormats == null -> text(R.string.not_reported)
+        hdrFormats.isEmpty() -> text(R.string.unsupported)
+        else -> hdrFormats.distinct().joinToString(" · ") { if (it == "OTHER") text(R.string.other) else it }
     }
 }
 

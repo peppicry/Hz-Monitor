@@ -94,17 +94,17 @@ class ControlUiTest {
             }
         }
         compose.onNodeWithTag("refresh_rate_control_card").assertExists()
-        compose.onNodeWithText("Taxa de atualização").assertExists()
-        compose.onNodeWithTag("rate_summary").assertTextEquals("Adaptativo · até 120 Hz")
+        compose.onNodeWithText(testString(R.string.refresh_rate)).assertExists()
+        compose.onNodeWithTag("rate_summary").assertTextEquals(testString(R.string.adaptive_summary, "120 Hz"))
         compose.onNodeWithTag("adaptive").assertIsSelected()
         compose.onNodeWithText("Modo atual").assertDoesNotExist()
         compose.onNodeWithText("Faixa ativa").assertDoesNotExist()
-        compose.onNodeWithText("Taxas disponíveis").assertExists()
-        compose.onNodeWithText("Intervalo manual").assertExists()
+        compose.onNodeWithText(testString(R.string.available_rates)).assertExists()
+        compose.onNodeWithText(testString(R.string.manual_range)).assertExists()
         compose.onNodeWithTag("minimum_summary").assertExists()
         compose.onNodeWithTag("maximum_summary").assertExists()
-        compose.onNodeWithText("Sem mínimo").assertExists()
-        compose.onNode(hasText("Sem máximo") and hasAnyAncestor(hasTestTag("maximum_summary")),
+        compose.onNodeWithText(testString(R.string.no_minimum)).assertExists()
+        compose.onNode(hasText(testString(R.string.no_maximum)) and hasAnyAncestor(hasTestTag("maximum_summary")),
             useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("manual_minimum_editor").assertDoesNotExist()
         compose.onNodeWithTag("manual_maximum_editor").assertDoesNotExist()
@@ -180,8 +180,8 @@ class ControlUiTest {
         compose.onNodeWithContentDescription("120 hertz").assertIsDisplayed()
         compose.onNodeWithText("Reportado pelo Android").assertDoesNotExist()
         screenshot("home-large-font")
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
-        compose.onNodeWithText("Mostrar Hz na barra de status").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
+        compose.onNodeWithText(testString(R.string.status_show)).performClick()
         compose.runOnIdle { assertTrue(toggled) }
     }
 
@@ -197,20 +197,20 @@ class ControlUiTest {
                 }
             }
         }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
         compose.onNodeWithText("Monitor ativo").assertDoesNotExist()
-        compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOff().performClick()
+        compose.onNodeWithText(testString(R.string.status_show)).assertIsOff().performClick()
         compose.runOnIdle { assertEquals(true, requested); phase = ServicePhase.STARTING }
-        compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOff().assertIsNotEnabled()
+        compose.onNodeWithText(testString(R.string.status_show)).assertIsOff().assertIsNotEnabled()
         compose.runOnIdle { phase = ServicePhase.ERROR }
-        compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOff().assertIsEnabled()
-        compose.onNodeWithText("Não foi possível iniciar. Tente novamente.").assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.status_show)).assertIsOff().assertIsEnabled()
+        compose.onNodeWithText(testString(R.string.start_failed)).assertIsDisplayed()
         compose.runOnIdle { phase = ServicePhase.RUNNING }
-        compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOn().performClick()
+        compose.onNodeWithText(testString(R.string.status_show)).assertIsOn().performClick()
         compose.runOnIdle { assertEquals(false, requested); phase = ServicePhase.STOPPING }
-        compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOff().assertIsNotEnabled()
+        compose.onNodeWithText(testString(R.string.status_show)).assertIsOff().assertIsNotEnabled()
         compose.runOnIdle { phase = ServicePhase.STOPPED }
-        compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOff().assertIsEnabled()
+        compose.onNodeWithText(testString(R.string.status_show)).assertIsOff().assertIsEnabled()
     }
 
     private fun screenshot(name: String) {

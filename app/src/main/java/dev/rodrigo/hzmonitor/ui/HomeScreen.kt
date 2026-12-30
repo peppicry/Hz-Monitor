@@ -6,22 +6,22 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import dev.rodrigo.hzmonitor.R
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.rodrigo.hzmonitor.R
+import dev.rodrigo.hzmonitor.display.DisplayDetails
+import dev.rodrigo.hzmonitor.display.DisplayRates
+import dev.rodrigo.hzmonitor.display.RefreshMode
+import dev.rodrigo.hzmonitor.display.RefreshRateStatistics
 import dev.rodrigo.hzmonitor.model.*
 import dev.rodrigo.hzmonitor.settings.AppSettings
 import dev.rodrigo.hzmonitor.util.RateFormat
-import dev.rodrigo.hzmonitor.display.RefreshMode
-import dev.rodrigo.hzmonitor.display.DisplayDetails
-import dev.rodrigo.hzmonitor.display.DisplayRates
-import dev.rodrigo.hzmonitor.display.RefreshRateStatistics
 
 @Composable
 fun HomeScreen(state: DisplayState, service: ServiceState, settings: AppSettings,
@@ -69,21 +69,21 @@ fun HomeScreen(state: DisplayState, service: ServiceState, settings: AppSettings
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                         ToggleRow(stringResource(R.string.status_show), when (service.phase) {
-                            ServicePhase.STARTING -> "Iniciando…"
-                            ServicePhase.STOPPING -> "Parando…"
+                            ServicePhase.STARTING -> stringResource(R.string.starting)
+                            ServicePhase.STOPPING -> stringResource(R.string.stopping)
                             else -> ""
                         }, running, toggle, !busy)
                         if (!permissions.canShowNotification && (known || permissions.error != null)) {
                             val reason = when {
-                                !known -> "Não foi possível verificar as notificações."
-                                permissions.channelImportance == 0 -> "Canal de notificações bloqueado"
-                                else -> "Notificações bloqueadas"
+                                !known -> stringResource(R.string.notifications_unknown)
+                                permissions.channelImportance == 0 -> stringResource(R.string.channel_block)
+                                else -> stringResource(R.string.notifications_block)
                             }
                             Text(reason, style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             TextButton(openNotifications) { Text(stringResource(R.string.open_permissions)) }
                         } else if (service.phase == ServicePhase.ERROR) {
-                            Text("Não foi possível iniciar. Tente novamente.",
+                            Text(stringResource(R.string.start_failed),
                                 Modifier.padding(bottom = 10.dp), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall)
                         }
@@ -95,9 +95,9 @@ fun HomeScreen(state: DisplayState, service: ServiceState, settings: AppSettings
             }
             if (settings.showHistory) {
                 item(key = "history", span = { GridItemSpan(maxLineSpan) }) {
-                    SectionCard("Últimas mudanças") {
+                    SectionCard(stringResource(R.string.latest_changes)) {
                         if (state.history.isEmpty()) {
-                            Text("Nenhuma mudança registrada.", style = MaterialTheme.typography.bodyMedium,
+                            Text(stringResource(R.string.changes_empty), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         state.history.take(8).forEach { change ->

@@ -43,16 +43,16 @@ class SingleControlIntegrationTest {
                 assertEquals(ServicePhase.ERROR, graph.runtime.state.value.phase)
                 assertFalse(graph.settings.state.value.monitorRequested)
             }
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
-            compose.onNodeWithText("Mostrar Hz na barra de status").performScrollTo().assertIsOff()
-            compose.onNodeWithText("Abrir permissões").performScrollTo().assertIsDisplayed().assertHasClickAction()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
+            compose.onNodeWithText(testString(R.string.status_show)).performScrollTo().assertIsOff()
+            compose.onNodeWithText(testString(R.string.open_permissions)).performScrollTo().assertIsDisplayed().assertHasClickAction()
             assertTrue(manager.activeNotifications.none { it.id == MonitorNotification.ID })
             setChannelEnabled(true)
             assertTrue(manager.getNotificationChannel(MonitorNotification.CHANNEL).importance > 0)
             compose.runOnIdle { graph.diagnostics.refresh("test_block_recovered") }
-            compose.onNodeWithText("Mostrar Hz na barra de status").performClick()
+            compose.onNodeWithText(testString(R.string.status_show)).performClick()
             compose.waitUntil(10_000) { graph.runtime.state.value.phase == ServicePhase.RUNNING }
-            compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOn()
+            compose.onNodeWithText(testString(R.string.status_show)).assertIsOn()
             compose.waitUntil(5_000) { manager.activeNotifications.count { it.id == MonitorNotification.ID } == 1 }
         } finally {
             if (manager.getNotificationChannel(MonitorNotification.CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
@@ -87,8 +87,8 @@ class SingleControlIntegrationTest {
             shell("cmd statusbar click-tile $component")
             compose.waitUntil(10_000) { graph.runtime.state.value.phase == ServicePhase.RUNNING }
             shell("cmd statusbar collapse")
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
-            compose.onNodeWithText("Mostrar Hz na barra de status").performScrollTo().assertIsOn()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
+            compose.onNodeWithText(testString(R.string.status_show)).performScrollTo().assertIsOn()
             assertTrue(graph.settings.state.value.monitorRequested)
             compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("current_reading"))
             TestScreenshots.capture("single-control-on")
@@ -106,14 +106,14 @@ class SingleControlIntegrationTest {
             shell("cmd statusbar click-tile $component")
             compose.waitUntil(5_000) { graph.runtime.state.value.phase == ServicePhase.STOPPED }
             shell("cmd statusbar collapse")
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
-            compose.onNodeWithText("Mostrar Hz na barra de status").performScrollTo().assertIsOff()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
+            compose.onNodeWithText(testString(R.string.status_show)).performScrollTo().assertIsOff()
             assertFalse(graph.settings.state.value.monitorRequested)
             restore(Intent.ACTION_BOOT_COMPLETED)
             restore(Intent.ACTION_MY_PACKAGE_REPLACED)
             compose.activityRule.scenario.recreate()
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
-            compose.onNodeWithText("Mostrar Hz na barra de status").performScrollTo().assertIsOff()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
+            compose.onNodeWithText(testString(R.string.status_show)).performScrollTo().assertIsOff()
             assertEquals(ServicePhase.STOPPED, graph.runtime.state.value.phase)
             compose.waitUntil(5_000) { manager.activeNotifications.none { it.id == MonitorNotification.ID } }
         } finally {

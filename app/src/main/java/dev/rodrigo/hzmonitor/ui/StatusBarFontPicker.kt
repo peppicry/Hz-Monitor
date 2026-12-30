@@ -11,16 +11,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.notification.StatusBarIcons
 import dev.rodrigo.hzmonitor.settings.StatusBarFont
@@ -35,8 +36,8 @@ fun StatusBarFontPicker(selected: StatusBarFont, onSelect: (StatusBarFont) -> Un
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Fonte do indicador", style = MaterialTheme.typography.bodyLarge)
-                Text("${selected.displayName()} · Experimental", style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(R.string.indicator_font), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.font_caption, selected.displayName()), style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant)
             }
             FontSample(selected)
@@ -52,7 +53,7 @@ fun StatusBarFontPicker(selected: StatusBarFont, onSelect: (StatusBarFont) -> Un
                 Column(Modifier.weight(1f, fill = false).testTag("status_font_options")
                     .verticalScroll(rememberScrollState()).selectableGroup(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Fonte do indicador", Modifier.padding(start = 8.dp, bottom = 10.dp),
+                    Text(stringResource(R.string.indicator_font), Modifier.padding(start = 8.dp, bottom = 10.dp),
                         style = MaterialTheme.typography.titleLarge)
                     StatusBarFont.entries.forEach { font ->
                         val chosen = selected == font
@@ -75,14 +76,15 @@ fun StatusBarFontPicker(selected: StatusBarFont, onSelect: (StatusBarFont) -> Un
                     }
                 }
                 TextButton({ expanded = false }, Modifier.align(Alignment.End).padding(vertical = 8.dp)) {
-                    Text("Fechar")
+                    Text(stringResource(R.string.close))
                 }
             }
         }
     }
 }
 
-private fun StatusBarFont.displayName() = if (this == StatusBarFont.CURRENT) "Padrão" else label
+@Composable
+private fun StatusBarFont.displayName() = if (this == StatusBarFont.CURRENT) stringResource(R.string.default_font) else label
 
 private val AntonPreviewFamily = FontFamily(Font(R.font.anton_regular))
 

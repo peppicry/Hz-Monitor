@@ -3,6 +3,9 @@ package dev.rodrigo.hzmonitor.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.display.DisplayDetails
 import dev.rodrigo.hzmonitor.display.RefreshMode
 import dev.rodrigo.hzmonitor.model.DisplayState
@@ -11,18 +14,18 @@ import dev.rodrigo.hzmonitor.model.DisplayState
 fun DisplayInformationCard(state: DisplayState, details: DisplayDetails, refreshMode: RefreshMode) {
     val applied = details.resolution
     val resolution = applied?.dimensions?.label ?: state.snapshot?.activeMode?.resolution
-    SectionCard("Informações da tela") {
+    SectionCard(stringResource(R.string.screen_info)) {
         val label = when {
-            applied?.forced == true -> "Resolução forçada"
-            applied == null && resolution != null -> "Resolução do modo de vídeo"
-            else -> "Resolução"
+            applied?.forced == true -> stringResource(R.string.resolution_forced)
+            applied == null && resolution != null -> stringResource(R.string.resolution_mode)
+            else -> stringResource(R.string.resolution)
         }
-        DetailRow(label, resolution?.let { "$it px" } ?: "Não informada")
-        DetailRow("Modo do sistema", refreshMode.label)
-        DetailRow("Formatos HDR", details.hdrLabel)
-        DetailRow("Densidade", details.densityDpi?.let { "$it dpi" } ?: "Não informada")
-        DetailRow("Largura mínima", details.smallestWidthDp?.let { "$it dp" } ?: "Não informada")
-        DetailRow("Brilho", details.brightness.label)
-        if (state.error != null) Text("Tela indisponível", color = MaterialTheme.colorScheme.error)
+        DetailRow(label, resolution?.let { "$it px" } ?: stringResource(R.string.unknown_value))
+        DetailRow(stringResource(R.string.system_mode), stringResource(refreshMode.labelRes))
+        DetailRow(stringResource(R.string.hdr_formats), details.hdrLabel(LocalContext.current::getString))
+        DetailRow(stringResource(R.string.density), details.densityDpi?.let { "$it dpi" } ?: stringResource(R.string.unknown_value))
+        DetailRow(stringResource(R.string.smallest_width), details.smallestWidthDp?.let { "$it dp" } ?: stringResource(R.string.unknown_value))
+        DetailRow(stringResource(R.string.brightness), stringResource(details.brightness.labelRes))
+        if (state.error != null) Text(stringResource(R.string.display_unavailable), color = MaterialTheme.colorScheme.error)
     }
 }

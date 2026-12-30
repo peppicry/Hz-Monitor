@@ -1,6 +1,7 @@
 package dev.rodrigo.hzmonitor.profiles
 
 import android.content.Context
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.advanced.RefreshSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -40,7 +41,7 @@ class AppProfileStore(context: Context) {
                 .putString("profiles", items.toString()).commit()
             if (!saved) {
                 failed = true
-                mutable.value = mutable.value.copy(error = "Falha ao salvar. Reabra o app antes de tentar novamente.")
+                mutable.value = mutable.value.copy(error = R.string.profiles_write_error)
                 error("Profile preferences could not be persisted")
             }
             mutable.value = next
@@ -59,7 +60,7 @@ class AppProfileStore(context: Context) {
         ProfileConfiguration(prefs.getBoolean("enabled", false), profiles)
     } catch (_: Exception) {
         // Preserve unreadable data; never silently overwrite it with an empty configuration.
-        ProfileConfiguration(error = "Não foi possível ler os perfis salvos.")
+        ProfileConfiguration(error = R.string.profiles_read_error)
     }
 }
 

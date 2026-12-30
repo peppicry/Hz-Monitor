@@ -3,6 +3,7 @@ package dev.rodrigo.hzmonitor.profiles
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.appGraph
 import dev.rodrigo.hzmonitor.display.DisplayRates
 import kotlinx.coroutines.CancellationException
@@ -11,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class ProfileCatalogState(val apps: List<ProfileApp> = emptyList(), val loading: Boolean = true, val error: String? = null)
+data class ProfileCatalogState(val apps: List<ProfileApp> = emptyList(), val loading: Boolean = true, val error: Int? = null)
 
 class ProfilesViewModel(application: Application) : AndroidViewModel(application) {
     private val graph = application.appGraph
@@ -24,7 +25,7 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
     val catalog = mutableCatalog.asStateFlow()
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
-    private val mutableMessage = MutableStateFlow<String?>(null)
+    private val mutableMessage = MutableStateFlow<Int?>(null)
     val message = mutableMessage.asStateFlow()
     private var loadJob: Job? = null
 
@@ -37,15 +38,16 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 graph.log.event("PROFILE_APP_LIST_FAILED", error = error)
-                mutableCatalog.value = mutableCatalog.value.copy(loading = false, error = "Não foi possível carregar os aplicativos.")
+                mutableCatalog.value = mutableCatalog.value.copy(loading = false, error = R.string.apps_load_failed)
             }
         }
     }
 
     fun setEnabled(enabled: Boolean) = edit { graph.profileStore.setEnabled(enabled) }
     fun save(packageName: String, profile: AppProfile, onSaved: () -> Unit) = edit {
-        check(profile.isAvailable(DisplayRates.available(graph.display.state.value.snapshot))) {
-            "Essa taxa não está disponível na resolução atual."
+        if (!profile.isAvailable(DisplayRates.available(graph.display.state.value.snapshot))) {
+            mutableMessage.value = R.string.rate_unavailable
+            return@edit
         }
         graph.profileStore.save(packageName, profile)
         onSaved()
@@ -66,7 +68,7 @@ class ProfilesViewModel(application: Application) : AndroidViewModel(application
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 graph.log.event("APP_PROFILE_SAVE_FAILED", error = error)
-                mutableMessage.value = error.message ?: "Não foi possível salvar o perfil."
+                mutableMessage.value = R.string.profile_save_failed
             } finally { mutableBusy.value = false }
         }
     }

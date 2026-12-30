@@ -4,4 +4,4 @@ The reading comes from the display service. A game can render 45 frames per seco
 
 Monitoring works without Shizuku and needs no internet connection. With Shizuku access you can set refresh rate limits and test changes to resolution and density. Experimental per-app profiles also need Usage Access to follow the foreground app.
 
-The interface is in Brazilian Portuguese.
+Choose English, German or Portuguese in Settings. Daily update checks connect to GitHub and can be turned off. You decide when to download and install an update.

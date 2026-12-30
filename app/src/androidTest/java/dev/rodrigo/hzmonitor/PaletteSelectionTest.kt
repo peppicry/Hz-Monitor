@@ -26,7 +26,7 @@ class PaletteSelectionTest {
         val original = graph.settings.state.value
         try {
             compose.runOnIdle { graph.settings.update { it.copy(theme = ThemeMode.LIGHT, palette = ColorPalette.ORIGINAL) } }
-            compose.onNodeWithText("Ajustes").performClick()
+            compose.onNodeWithText(testString(R.string.hz_nav_settings)).performClick()
             for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
                 compose.runOnIdle { graph.settings.update { it.copy(theme = mode) } }
                 for (palette in ColorPalette.entries) {
@@ -42,7 +42,7 @@ class PaletteSelectionTest {
                     // independently of the selected-card semantics or stored preference.
                     assertRenderedSurface(palette, mode == ThemeMode.DARK)
                     if (palette == ColorPalette.BLUE || palette == ColorPalette.GRAPHITE) {
-                        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Cores e estilo"))
+                        compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.colors)))
                         TestScreenshots.capture("palette-${palette.name.lowercase()}-${mode.name.lowercase()}",
                             expectedDark = mode == ThemeMode.DARK)
                     }
@@ -59,7 +59,7 @@ class PaletteSelectionTest {
             compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("current_reading"))
             assertRenderedSurface(ColorPalette.VIOLET, true)
             TestScreenshots.capture("palette-violet-monitor-dark", expectedDark = true)
-            compose.onNodeWithText("Controle").performClick()
+            compose.onNodeWithText(testString(R.string.hz_nav_control)).performClick()
             assertRenderedSurface(ColorPalette.VIOLET, true)
         } finally {
             compose.runOnIdle { graph.settings.update { original } }

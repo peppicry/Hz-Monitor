@@ -25,7 +25,7 @@ class ScreenStore(context: Context) {
     @Synchronized fun update(change: (ScreenSavedData) -> ScreenSavedData) {
         check(loadError == null) { requireNotNull(loadError) }
         val next = change(data)
-        require(next.presets.size <= 100) { "O limite é de 100 configurações salvas." }
+        require(next.presets.size <= 100) { ScreenNotice.PRESET_LIMIT.name }
         require(next.presets.map { it.id }.distinct().size == next.presets.size)
         next.presets.forEach(ScreenPreset::validate)
         val json = JSONObject().put("version", 1).put("presets", JSONArray().apply {
@@ -44,16 +44,16 @@ class ScreenStore(context: Context) {
             data = next
         } catch (error: Exception) {
             file.failWrite(output)
-            throw IllegalStateException("Não foi possível salvar. Nenhuma nova configuração foi gravada.", error)
+            throw IllegalStateException(ScreenNotice.PRESET_WRITE_FAILED.name, error)
         }
     }
 
     private fun load(): ScreenSavedData = try {
         val bytes = try { file.readFully() } catch (_: java.io.FileNotFoundException) { null }
         if (bytes == null) ScreenSavedData() else {
-            check(bytes.size <= 262_144) { "Arquivo de configurações maior que o esperado." }
+            check(bytes.size <= 262_144) { ScreenNotice.FILE_TOO_LARGE.name }
             val json = JSONObject(bytes.toString(Charsets.UTF_8))
-            check(json.getInt("version") == 1) { "Versão das configurações não reconhecida." }
+            check(json.getInt("version") == 1) { ScreenNotice.FILE_UNKNOWN.name }
             val array = json.getJSONArray("presets")
             check(array.length() <= 100)
             val presets = (0 until array.length()).map { index ->
@@ -67,7 +67,7 @@ class ScreenStore(context: Context) {
                 json.optJSONObject("recoveryOrigin")?.let(ScreenCodec::backup))
         }
     } catch (_: Exception) {
-        loadError = "Não foi possível ler as configurações salvas. O arquivo original foi preservado."
+        loadError = ScreenNotice.PRESET_READ_FAILED.name
         ScreenSavedData()
     }
 }

@@ -28,7 +28,7 @@ class ProfilesUiTest {
         compose.onNodeWithTag("profile_max_90").assertDoesNotExist()
         compose.onNodeWithTag("profile_max_10").performScrollTo().assertExists()
         compose.onNodeWithTag("profile_max_80").performScrollTo().performClick()
-        compose.onNodeWithText("Salvar").assertIsEnabled().performClick()
+        compose.onNodeWithText(testString(R.string.save)).assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(AppProfile(ProfileMode.FIXED, 80f, 80f), saved) }
     }
 
@@ -37,12 +37,12 @@ class ProfilesUiTest {
         compose.setContent { HzTheme(AppSettings()) { Surface {
             ProfileEditor(app, AppProfile(ProfileMode.FIXED, 90f, 90f), rates, false, {}, {}, {})
         } } }
-        compose.onNodeWithText("Salvar").assertIsEnabled()
+        compose.onNodeWithText(testString(R.string.save)).assertIsEnabled()
         compose.runOnIdle { rates = listOf(120f, 80f, 60f) }
         compose.onNodeWithTag("profile_max_90").assertDoesNotExist()
-        compose.onNodeWithText("Salvar").assertIsNotEnabled()
+        compose.onNodeWithText(testString(R.string.save)).assertIsNotEnabled()
         compose.onNodeWithTag("profile_max_80").performScrollTo().performClick()
-        compose.onNodeWithText("Salvar").assertIsEnabled()
+        compose.onNodeWithText(testString(R.string.save)).assertIsEnabled()
     }
 
     @Test fun rangeCannotBeSavedWithAnInvertedMinimumAndMaximum() {
@@ -50,12 +50,12 @@ class ProfilesUiTest {
         compose.setContent { HzTheme(AppSettings()) { Surface {
             ProfileEditor(app, null, listOf(120f, 80f, 60f, 24f), false, {}, { saved = it }, {})
         } } }
-        compose.onNodeWithText("Intervalo").performClick()
+        compose.onNodeWithText(testString(R.string.range)).performClick()
         compose.onNodeWithTag("profile_min_120").performScrollTo().performClick()
         compose.onNodeWithTag("profile_max_80").performScrollTo().performClick()
-        compose.onNodeWithText("Salvar").assertIsNotEnabled()
+        compose.onNodeWithText(testString(R.string.save)).assertIsNotEnabled()
         compose.onNodeWithTag("profile_min_24").performScrollTo().performClick()
-        compose.onNodeWithText("Salvar").assertIsEnabled().performClick()
+        compose.onNodeWithText(testString(R.string.save)).assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(AppProfile(ProfileMode.RANGE, 24f, 80f), saved) }
     }
 
@@ -65,7 +65,7 @@ class ProfilesUiTest {
             ProfileEditor(app, AppProfile(ProfileMode.FIXED, 80f, 80f), listOf(120f, 80f, 60f), false,
                 {}, {}, { removed = true })
         } } }
-        compose.onNodeWithText("Usar configuração geral").performScrollTo().performClick()
+        compose.onNodeWithText(testString(R.string.use_global)).performScrollTo().performClick()
         compose.runOnIdle { assertTrue(removed) }
     }
 

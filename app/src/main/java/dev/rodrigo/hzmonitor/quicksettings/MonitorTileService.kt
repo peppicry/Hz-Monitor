@@ -7,11 +7,13 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.rodrigo.hzmonitor.MainActivity
+import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.appGraph
 import dev.rodrigo.hzmonitor.model.ServicePhase
 import dev.rodrigo.hzmonitor.model.ServiceState
-import kotlinx.coroutines.flow.StateFlow
+import dev.rodrigo.hzmonitor.settings.AppLanguage
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -112,13 +114,14 @@ class MonitorTileService : TileService() {
                     ServicePhase.STARTING, ServicePhase.STOPPING -> Tile.STATE_UNAVAILABLE
                     else -> Tile.STATE_INACTIVE
                 }
-                label = "Hz Monitor"
+                val textContext = AppLanguage.contextFor(this@MonitorTileService)
+                label = textContext.getString(R.string.app_name)
                 val description = when {
-                    phase == ServicePhase.RUNNING -> "Ativo"
-                    phase == ServicePhase.STARTING -> "Iniciando"
-                    phase == ServicePhase.STOPPING -> "Parando"
-                    !notificationsAllowed -> "Permitir notificações"
-                    else -> "Desativado"
+                    phase == ServicePhase.RUNNING -> textContext.getString(R.string.active)
+                    phase == ServicePhase.STARTING -> textContext.getString(R.string.tile_starting)
+                    phase == ServicePhase.STOPPING -> textContext.getString(R.string.tile_stopping)
+                    !notificationsAllowed -> textContext.getString(R.string.allow_notifications)
+                    else -> textContext.getString(R.string.off)
                 }
                 if (Build.VERSION.SDK_INT >= 29) subtitle = description
                 if (Build.VERSION.SDK_INT >= 30) stateDescription = description

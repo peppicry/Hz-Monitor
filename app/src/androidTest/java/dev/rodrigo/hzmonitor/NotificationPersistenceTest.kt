@@ -41,10 +41,10 @@ class NotificationPersistenceTest {
         fun title(value: DisplaySnapshot?): String = graph.notification.build(value,
             graph.settings.state.value).extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         assertEquals("120 Hz", title(snapshot))
-        assertEquals("Tela desligada", title(snapshot.copy(powerState = Display.STATE_OFF)))
-        assertEquals("Tela em espera", title(snapshot.copy(powerState = Display.STATE_DOZE)))
-        assertEquals("Taxa indisponível", title(snapshot.copy(logicalRefreshRate = null)))
-        assertEquals("Taxa indisponível", title(null))
+        assertEquals(testString(R.string.screen_off), title(snapshot.copy(powerState = Display.STATE_OFF)))
+        assertEquals(testString(R.string.screen_idle), title(snapshot.copy(powerState = Display.STATE_DOZE)))
+        assertEquals(testString(R.string.rate_unknown), title(snapshot.copy(logicalRefreshRate = null)))
+        assertEquals(testString(R.string.rate_unknown), title(null))
     }
 
     @Test fun repositoryPreservesThePlatformsSeamlessAlternatives() {
@@ -73,26 +73,26 @@ class NotificationPersistenceTest {
             }
             compose.waitUntil(5_000) { graph.runtime.state.value.phase == ServicePhase.STOPPED }
             compose.onNodeWithText("Monitor ativo").assertDoesNotExist()
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
-            compose.onNodeWithText("Mostrar Hz na barra de status").performScrollTo().assertIsOff().performClick()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
+            compose.onNodeWithText(testString(R.string.status_show)).performScrollTo().assertIsOff().performClick()
             compose.waitUntil(10_000) { graph.runtime.state.value.phase == ServicePhase.RUNNING }
-            compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOn()
+            compose.onNodeWithText(testString(R.string.status_show)).assertIsOn()
             compose.waitUntil(5_000) {
                 manager.activeNotifications.singleOrNull { it.id == MonitorNotification.ID }
                     ?.notification?.smallIcon?.resId?.let { it != R.drawable.ic_hz_generic } == true
             }
             compose.waitUntil(5_000) { graph.diagnostics.state.value.notificationPresent }
             assertTrue(graph.settings.state.value.monitorRequested)
-            compose.onNodeWithText("Ajustes").performClick()
-            compose.onNodeWithText("Mostrar Hz na barra de status").assertDoesNotExist()
-            compose.onNodeWithText("Controle").performClick()
-            compose.onNodeWithText("Mostrar Hz na barra de status").assertDoesNotExist()
+            compose.onNodeWithText(testString(R.string.hz_nav_settings)).performClick()
+            compose.onNodeWithText(testString(R.string.status_show)).assertDoesNotExist()
+            compose.onNodeWithText(testString(R.string.hz_nav_control)).performClick()
+            compose.onNodeWithText(testString(R.string.status_show)).assertDoesNotExist()
             compose.onNode(hasText("Monitor") and hasClickAction()).performClick()
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Mostrar Hz na barra de status"))
-            compose.onNodeWithText("Mostrar Hz na barra de status").performScrollTo().assertIsOn().performClick()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.status_show)))
+            compose.onNodeWithText(testString(R.string.status_show)).performScrollTo().assertIsOn().performClick()
             compose.waitUntil(5_000) { graph.runtime.state.value.phase == ServicePhase.STOPPED }
             compose.waitUntil(5_000) { manager.activeNotifications.none { it.id == MonitorNotification.ID } }
-            compose.onNodeWithText("Mostrar Hz na barra de status").assertIsOff()
+            compose.onNodeWithText(testString(R.string.status_show)).assertIsOff()
             assertFalse(graph.settings.state.value.monitorRequested)
             assertTrue(graph.display.state.value.observing)
             compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
