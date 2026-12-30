@@ -63,11 +63,7 @@ internal class Updates(private val context: Context, private val scope: Coroutin
     private fun schedule() {
         val scheduled = runCatching {
             scheduler.getPendingJob(JOB) != null ||
-                scheduler.schedule(JobInfo.Builder(JOB, ComponentName(context, UpdateJob::class.java))
-                    .setPeriodic(DAY)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPersisted(true)
-                    .build()) == JobScheduler.RESULT_SUCCESS
+                scheduler.schedule(dailyJob(context)) == JobScheduler.RESULT_SUCCESS
         }.getOrDefault(false)
         mutable.update { it.copy(scheduleFailed = !scheduled) }
     }
@@ -223,6 +219,15 @@ internal class Updates(private val context: Context, private val scope: Coroutin
     companion object {
         const val SHOW_UPDATES = "dev.rodrigo.hzmonitor.SHOW_UPDATES"
         private const val CHANNEL = "app_updates"
+        // The launch check already covers startup. A full-day flex window lets Android
+        // start a second check while the first activity is still being drawn.
+        internal fun dailyJob(context: Context): JobInfo =
+            JobInfo.Builder(JOB, ComponentName(context, UpdateJob::class.java))
+                .setPeriodic(DAY, 2 * 60 * 60 * 1000L)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPersisted(true)
+                .build()
+
         private const val JOB = 17025
         private const val ALERT = 17026
     }

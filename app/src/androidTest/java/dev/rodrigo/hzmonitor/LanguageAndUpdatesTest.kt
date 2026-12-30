@@ -1,5 +1,6 @@
 package dev.rodrigo.hzmonitor
 
+import android.app.job.JobInfo
 import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.test.platform.app.InstrumentationRegistry
@@ -27,6 +28,16 @@ class LanguageAndUpdatesTest {
             assertTrue(local.getString(R.string.update_download_progress, 42).contains("42%"))
             assertTrue(ScreenNotice.render(local, "unexpected exception").contains(local.getString(R.string.operation_failed)))
         }
+    }
+
+    @Suppress("DEPRECATION")
+    @Test fun dailyJobDoesNotCompeteWithTheLaunchCheck() {
+        val job = Updates.dailyJob(context)
+        assertTrue(job.isPeriodic)
+        assertTrue(job.isPersisted)
+        assertEquals(JobInfo.NETWORK_TYPE_ANY, job.networkType)
+        assertEquals(DAY, job.intervalMillis)
+        assertEquals(22 * 60 * 60 * 1000L, job.intervalMillis - job.flexMillis)
     }
 
     private fun metadata(): JSONObject {
