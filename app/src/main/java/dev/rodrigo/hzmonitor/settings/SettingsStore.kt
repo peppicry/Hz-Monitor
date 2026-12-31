@@ -5,7 +5,7 @@ import dev.rodrigo.hzmonitor.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class ThemeMode(val labelRes: Int) { SYSTEM(R.string.system), LIGHT(R.string.light), DARK(R.string.dark) }
+enum class ThemeMode(val labelRes: Int) { SYSTEM(R.string.system), LIGHT(R.string.light), DARK(R.string.dark), AMOLED(R.string.amoled) }
 
 enum class AppFont(val labelRes: Int, val storageKey: String) {
     SYSTEM(R.string.system, "system"),
@@ -23,7 +23,15 @@ data class AppSettings(
     val palette: ColorPalette = ColorPalette.ORIGINAL,
     val statusBarFont: StatusBarFont = StatusBarFont.CURRENT,
     val appFont: AppFont = AppFont.SYSTEM,
+    val motion: Boolean = true,
+    val haptics: Boolean = true,
+    val manualPalette: ColorPalette = ColorPalette.ORIGINAL,
 ) {
+    fun selectPalette(value: ColorPalette): AppSettings =
+        if (value == ColorPalette.DYNAMIC && palette != ColorPalette.DYNAMIC)
+            copy(palette = value, manualPalette = palette)
+        else copy(palette = value)
+
     // Keep the approved notification renderer unchanged. There is no separate icon toggle.
     val iconHz: Boolean get() = true
 }
@@ -37,6 +45,9 @@ class SettingsStore(context: Context) {
         ColorPalette.fromStorage(prefs.getString("palette_v140", null)),
         StatusBarFont.fromStorage(storedStatusBarFont),
         AppFont.fromStorage(prefs.getString("app_font", null)),
+        prefs.getBoolean("ui_motion", true),
+        prefs.getBoolean("ui_haptics", true),
+        ColorPalette.fromStorage(prefs.getString("manual_palette", null)),
     ))
     init {
         val editor = prefs.edit()
@@ -65,7 +76,9 @@ class SettingsStore(context: Context) {
             .putString("theme", s.theme.name)
             .putString("palette_v140", s.palette.storageKey)
             .putString("status_bar_font", s.statusBarFont.storageKey)
-            .putString("app_font", s.appFont.storageKey).apply()
+            .putString("app_font", s.appFont.storageKey)
+            .putBoolean("ui_motion", s.motion).putBoolean("ui_haptics", s.haptics)
+            .putString("manual_palette", s.manualPalette.storageKey).apply()
         mutable.value = s
     }
 }

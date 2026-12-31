@@ -65,14 +65,17 @@ class RefreshRateStatistics(
     }
 
     /** On-demand projection; repeated UI reads neither add samples nor double-count time. */
-    fun snapshot(): RefreshStatisticsSnapshot {
+    fun snapshot(): RefreshStatisticsSnapshot = snapshot(includeHistory = true)
+
+    /** The collapsed UI only needs session values. Retain the same measured spans in both cases. */
+    fun snapshot(includeHistory: Boolean): RefreshStatisticsSnapshot {
         val now = now()
         trim(now)
         val liveMillis = if (currentHz != null) now - currentSince else 0L
         val observed = completedMillis + liveMillis
         val weighted = completedHzMillis + (currentHz?.toDouble() ?: 0.0) * liveMillis
         val windowStart = now - historyWindowMillis
-        val history = buildList {
+        val history = if (!includeHistory) emptyList() else buildList {
             for (span in spans) add(span.copy(startMillis = maxOf(span.startMillis, windowStart)))
             currentHz?.let { hz ->
                 if (liveMillis > 0) add(RefreshRateSpan(maxOf(currentSince, windowStart), now, hz))

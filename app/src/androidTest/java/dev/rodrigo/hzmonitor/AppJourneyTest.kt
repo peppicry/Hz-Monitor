@@ -85,16 +85,16 @@ class AppJourneyTest {
         screenshot("resolution-light")
         compose.onNodeWithContentDescription(testString(R.string.hz_back_to_control)).performClick()
         compose.onNodeWithText(testString(R.string.hz_nav_settings)).performClick()
-        compose.onNodeWithText(testString(R.string.preferences)).assertIsDisplayed()
+        compose.onNodeWithText(testString(R.string.x_shortcuts)).assertIsDisplayed()
         screenshot("preferences-light")
         compose.onNodeWithText("Monitor ativo").assertDoesNotExist()
         compose.onNodeWithText(testString(R.string.status_show)).assertDoesNotExist()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(testString(R.string.font_app)))
+        compose.openCategory("PALETTE")
         compose.onNodeWithText(testString(R.string.font_app)).assertIsDisplayed()
         compose.onNodeWithText("Manrope").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("status_font_selector").performScrollTo().assertIsDisplayed()
         screenshot("appearance-light")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(testString(R.string.permissions)))
+        compose.openCategory("ACCESS")
         compose.onNodeWithText(testString(R.string.notifications)).performScrollTo().assertIsDisplayed().assertHasClickAction()
         compose.onNodeWithText(testString(R.string.battery)).performScrollTo().assertIsDisplayed().assertHasClickAction()
         compose.onNodeWithText(testString(R.string.usage_access)).performScrollTo().assertIsDisplayed().assertHasClickAction()
@@ -109,6 +109,7 @@ class AppJourneyTest {
                 .isAppearanceLightStatusBars)
         }
         screenshot("settings-dark")
+        compose.onNodeWithTag("close_category").performClick()
         compose.onNode(hasText("Monitor") and hasClickAction()).performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
         screenshot("home-dark")
@@ -150,6 +151,7 @@ class AppJourneyTest {
     private fun screenshot(name: String) {
         compose.waitForIdle()
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 5_000)
-        TestScreenshots.capture(name, expectedDark = name.endsWith("dark"))
+        TestScreenshots.capture(name, expectedDark = name.endsWith("dark"),
+            sheet = name.startsWith("settings-") || name.startsWith("appearance-"))
     }
 }

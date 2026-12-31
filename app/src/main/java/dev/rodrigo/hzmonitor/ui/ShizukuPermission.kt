@@ -1,10 +1,8 @@
 package dev.rodrigo.hzmonitor.ui
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.rodrigo.hzmonitor.R
 import dev.rodrigo.hzmonitor.advanced.RefreshRateControlState
@@ -29,7 +27,7 @@ internal fun ColumnScope.ShizukuPermission(control: RefreshRateControlState,
         else -> stringResource(R.string.check_connection)
     }
     SettingsAction("Shizuku", label, onAction, status, enabled = !control.busy, action = action)
-    if (control.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (control.busy) LoadingBar()
     if (access == ShizukuAccess.NOT_RUNNING || access == ShizukuAccess.PERMISSION_DENIED) {
         TextButton(onRefresh, enabled = !control.busy) { Text(stringResource(R.string.check_connection)) }
     }

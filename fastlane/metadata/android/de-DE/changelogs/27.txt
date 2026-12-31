@@ -1,0 +1,1 @@
+Vergleiche vor dem Anwenden, wie groß die Bedienelemente aussehen. Ändere die Dichte in Schritten von 1 dpi und speichere oder dupliziere Vorlagen. Die neue Anzeige zeigt die aktuelle Bildwiederholrate. Die Steuerung hebt die von Android bestätigten Grenzen hervor.

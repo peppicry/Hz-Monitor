@@ -178,8 +178,9 @@ class NotificationPersistenceTest {
             val startedAt = graph.runtime.state.value.startedAtMillis
             graph.log.event("SWIPE_TEST_BEGIN")
             shell("cmd statusbar expand-notifications")
-            // The cold AOSP shade took over five seconds to inflate on the first CI run.
-            compose.waitUntil(15_000) { notificationNode() != null }
+            // The notification panel is a separate System UI process. A cold launch
+            // under emulator load can take more than 15 s to publish the view tree.
+            compose.waitUntil(30_000) { notificationNode() != null }
             val node = checkNotNull(notificationNode())
             val bounds = Rect().also { node.getBoundsInScreen(it) }
             graph.log.event("SWIPE_TEST_TARGET", "bounds=$bounds")
@@ -210,6 +211,9 @@ class NotificationPersistenceTest {
             assertTrue(restored.flags and Notification.FLAG_ONGOING_EVENT != 0)
             assertNull(restored.extras.getCharSequence(Notification.EXTRA_TEXT))
             assertTrue(restored.actions.isNullOrEmpty())
+            // NotificationManager can confirm the repost before the shade has drawn it.
+            compose.waitUntil(15_000) { notificationNode() != null }
+            automation.waitForIdle(300, 5_000)
             TestScreenshots.capture("notification-after-swipe", expectedPackage = "com.android.systemui")
             shell("cmd statusbar collapse")
             compose.runOnIdle { graph.controller.stop("test_explicit_stop") }

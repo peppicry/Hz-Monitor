@@ -26,9 +26,11 @@ class ScreenConfigurationUiTest {
             ScreenControlState(session = ScreenSession(snapshot = snapshot), connected = true), 0,
             onApply = { applications++ }, onSave = { id, name, legend, request -> saved = ScreenPreset(id ?: "new", name, legend, request) },
             onDelete = {}, onRefresh = {}, onPrevious = {}, onDefault = {}, onConfirm = {}, onCancel = {},
-            onOpenPermissions = {}, modifier = Modifier.fillMaxSize().safeDrawingPadding()) } } }
+            onOpenPermissions = {}, modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            physicalModes = listOf(snapshot.defaultSize, snapshot.size)) } } }
         compose.waitForIdle()
         TestScreenshots.capture("screen-configuration-custom")
+        compose.onNodeWithTag("screen_list").performScrollToNode(hasTestTag("screen_save"))
         compose.onNodeWithTag("screen_save").performScrollTo().performClick()
         compose.onNodeWithTag("screen_preset_name").performTextInput("Uso diário")
         compose.onNodeWithTag("screen_preset_legend").performTextInput("Minha configuração de leitura")
@@ -48,13 +50,16 @@ class ScreenConfigurationUiTest {
             ScreenControlState(session = ScreenSession(snapshot = snapshot), connected = true,
                 saved = ScreenSavedData(presets = listOf(preset))), 0, onApply = { applications++ },
             onSave = { _, _, _, _ -> }, onDelete = {}, onRefresh = {}, onPrevious = {}, onDefault = {},
-            onConfirm = {}, onCancel = {}, onOpenPermissions = {}, modifier = Modifier.fillMaxSize().safeDrawingPadding()) } } }
+            onConfirm = {}, onCancel = {}, onOpenPermissions = {}, modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            physicalModes = listOf(snapshot.defaultSize, snapshot.size)) } } }
         // LazyColumn does not compose off-screen presets until scrolled into view.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(testString(R.string.edit)))
+        compose.onNodeWithTag("screen_list").performScrollToNode(hasTestTag("menu_saved"))
+        compose.onNodeWithTag("menu_saved").performScrollTo().performClick()
         compose.onNodeWithText(testString(R.string.edit)).performClick()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("screen_density"))
+        compose.onNodeWithTag("screen_list").performScrollToNode(hasTestTag("screen_density"))
         compose.onNodeWithTag("screen_density").assertTextContains("400")
         compose.onNodeWithTag("screen_width").assertDoesNotExist()
+        compose.onNodeWithTag("screen_list").performScrollToNode(hasTestTag("screen_save"))
         compose.onNodeWithTag("screen_save").performScrollTo().performClick()
         compose.onNodeWithTag("screen_preset_name").assertTextContains("Leitura")
         compose.onNodeWithTag("screen_preset_legend").assertTextContains("Mais espaço")
@@ -81,12 +86,13 @@ class ScreenConfigurationUiTest {
             now.longValue, onApply = {}, onSave = { _, _, _, _ -> }, onDelete = {}, onRefresh = {},
             onPrevious = {}, onDefault = {}, onConfirm = { confirmations++ }, onCancel = {}, onOpenPermissions = {},
             modifier = Modifier.fillMaxSize().safeDrawingPadding()) } } }
-        compose.onNodeWithText(testString(R.string.revert_countdown, 15)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(testString(R.string.revert_countdown, 15)).assertIsDisplayed()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 5000)
         TestScreenshots.capture("screen-configuration-confirmation")
         compose.onNodeWithText(testString(R.string.keep), substring = false).assertIsEnabled()
         compose.onNodeWithText(testString(R.string.revert_now), substring = false).assertIsEnabled()
         compose.runOnIdle { now.longValue = 20_000L }
-        compose.onNodeWithText(testString(R.string.revert_countdown, 0)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(testString(R.string.revert_countdown, 0)).assertIsDisplayed()
         compose.onNodeWithText(testString(R.string.keep), substring = false).assertIsNotEnabled()
         compose.runOnIdle { assertEquals(0, confirmations) }
     }

@@ -1,5 +1,8 @@
 package dev.rodrigo.hzmonitor
 
+import androidx.compose.runtime.SideEffect
+import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -26,6 +29,92 @@ class ControlUiTest {
     private val mode = DisplayModeInfo(8, 1080, 2340, 120.00001f)
     private val display = DisplayState(snapshot = DisplaySnapshot(0, "Display", 120.00001f, mode,
         listOf(mode, mode.copy(id = 9, refreshRate = 60f), mode.copy(id = 10, refreshRate = 24f)), 2), observing = true)
+
+    @Test fun modeListsIgnoreInstantaneousReadingsButObserveNewPhysicalModes() {
+        val source = MutableStateFlow(display)
+        val snapshot = requireNotNull(display.snapshot)
+        var rendered = 0
+        var width = 0
+        var modes = 0
+        compose.setContent {
+            val current = source.forModeControls().value.snapshot
+            SideEffect {
+                rendered++
+                width = current?.activeMode?.width ?: 0
+                modes = current?.supportedModes?.size ?: 0
+            }
+        }
+        compose.waitForIdle()
+        val initial = rendered
+        for (rate in listOf(10f, 60f, 119.99f, 120f)) {
+            compose.runOnIdle {
+                source.value = display.copy(snapshot = snapshot.copy(logicalRefreshRate = rate,
+                    activeMode = mode.copy(refreshRate = rate)))
+            }
+            compose.waitForIdle()
+            assertEquals(initial, rendered)
+        }
+        val larger = mode.copy(width = 1440, height = 3120)
+        compose.runOnIdle {
+            source.value = display.copy(snapshot = snapshot.copy(supportedModes = snapshot.supportedModes + larger))
+        }
+        compose.runOnIdle {
+            assertEquals(4, modes)
+            assertEquals(1080, width)
+            source.value = display.copy(snapshot = snapshot.copy(activeMode = larger, supportedModes = snapshot.supportedModes + larger))
+        }
+        compose.runOnIdle { assertEquals(1440, width) }
+    }
+
+    @Test fun rowsAreBalancedForOddCountsAndNeverOverfill() {
+        for (size in 1..17) for (capacity in 1..5) {
+            val rows = choiceRowSizes(size, capacity)
+            assertEquals(size, rows.sum())
+            assertTrue(rows.all { it in 1..capacity })
+            assertTrue(rows.max() - rows.min() <= 1)
+        }
+        assertEquals(listOf(3, 2, 2), choiceRowSizes(7, 3))
+    }
+
+    @Test fun busyAndUnconfirmedStatesNeverShowTheRequestedRateAsApplied() {
+        var control by mutableStateOf(RefreshRateControlState(access = ShizukuAccess.READY,
+            minSetting = "0", peakSetting = "120", confirmed = true))
+        var request: Float? = null
+        compose.setContent {
+            HzTheme(AppSettings(theme = ThemeMode.LIGHT)) {
+                Surface {
+                    ModesScreen(display, control, {}, {
+                        request = it
+                        control = control.copy(busy = true)
+                    }, {}, Modifier.fillMaxSize().safeDrawingPadding())
+                }
+            }
+        }
+        val adaptive = compose.onNodeWithTag("adaptive")
+        val sixty = compose.onNodeWithTag("rate_60")
+        adaptive.assertIsSelected()
+        compose.onNodeWithTag("rate_120").assertIsNotSelected()
+        TestScreenshots.capture("adaptive-confirmed", expectedDark = false)
+        sixty.assertIsNotSelected().performClick()
+        compose.runOnIdle { assertEquals(60f, request!!, 0f) }
+        sixty.assertIsNotEnabled().assertIsNotSelected()
+            .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
+                testString(R.string.applying)))
+        adaptive.assertIsNotSelected().assertIsNotEnabled()
+        TestScreenshots.capture("rate-applying", expectedDark = false)
+        compose.runOnIdle { control = control.copy(busy = false, minSetting = "60", peakSetting = "60", confirmed = false) }
+        sixty.assertIsNotSelected()
+        compose.onNodeWithTag("rate_summary").assertTextEquals(testString(R.string.limits_unconfirmed))
+        compose.runOnIdle { control = control.copy(confirmed = true) }
+        sixty.assertIsSelected()
+        compose.onNodeWithTag("rate_120").assertIsNotSelected()
+        adaptive.assertIsNotSelected()
+        TestScreenshots.capture("fixed-confirmed", expectedDark = false)
+        compose.runOnIdle { control = control.copy(minSetting = null, peakSetting = null, confirmed = null) }
+        compose.onNodeWithTag("rate_summary").assertTextEquals(testString(R.string.system_default))
+        sixty.assertIsNotSelected()
+        adaptive.assertIsNotSelected()
+    }
 
     @Test fun minimumAndMaximumCardsUseBottomSheetsAndConfigureOnlyTheirOwnLimit() {
         var appliedMinimum: Float? = null
@@ -170,7 +259,7 @@ class ControlUiTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
                 HzTheme(AppSettings(theme = ThemeMode.DARK, palette = ColorPalette.ORIGINAL)) {
                     Surface {
-                        HomeScreen(display, ServiceState(), AppSettings(showHistory = false),
+                        HomeScreen(rememberUpdatedState(display), ServiceState(), AppSettings(showHistory = false),
                             DiagnosticState(notificationPermission = true, notificationsEnabled = true),
                             { toggled = it }, Modifier.fillMaxSize().safeDrawingPadding())
                     }
@@ -191,7 +280,7 @@ class ControlUiTest {
         compose.setContent {
             HzTheme(AppSettings()) {
                 Surface {
-                    HomeScreen(display, ServiceState(phase), AppSettings(showHistory = false),
+                    HomeScreen(rememberUpdatedState(display), ServiceState(phase), AppSettings(showHistory = false),
                         DiagnosticState(notificationPermission = true, notificationsEnabled = true),
                         { requested = it }, Modifier.fillMaxSize().safeDrawingPadding())
                 }

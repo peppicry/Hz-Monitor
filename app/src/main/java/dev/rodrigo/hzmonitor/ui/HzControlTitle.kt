@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import dev.rodrigo.hzmonitor.R
 
 @Composable
@@ -18,6 +17,6 @@ fun HzControlTitle(modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
     Text(buildAnnotatedString {
         append(name)
-        addStyle(SpanStyle(color = accent, fontWeight = FontWeight.ExtraBold), 0, 2)
-    }, modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        addStyle(SpanStyle(color = accent), 0, 2)
+    }, modifier.semantics { heading() }, style = MaterialTheme.typography.screenTitle)
 }

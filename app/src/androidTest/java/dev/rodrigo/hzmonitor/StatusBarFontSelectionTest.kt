@@ -34,7 +34,7 @@ class StatusBarFontSelectionTest {
             TestScreenshots.capture(name)
         }
         fun openPicker() {
-            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("status_font_selector"))
+            compose.openCategory("STATUS")
             compose.onNodeWithTag("status_font_selector").performScrollTo().performClick()
             compose.onNodeWithTag("status_font_options").assertIsDisplayed()
         }

@@ -1,12 +1,15 @@
 package dev.rodrigo.hzmonitor.ui
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,7 +40,7 @@ fun ProfilesRoute(onOpenPermissions: () -> Unit, modifier: Modifier = Modifier,
     val runtime by vm.runtime.collectAsStateWithLifecycle()
     val environment by vm.environment.collectAsStateWithLifecycle()
     val control by vm.control.collectAsStateWithLifecycle()
-    val display by vm.display.collectAsStateWithLifecycle()
+    val display by vm.display.forModeControls()
     val catalog by vm.catalog.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -47,10 +51,10 @@ fun ProfilesRoute(onOpenPermissions: () -> Unit, modifier: Modifier = Modifier,
         DisplayRates.available(display.snapshot)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(message) {
         message?.let {
-            snackbar.showSnackbar(context.getString(it))
+            snackbar.showSnackbar(resources.getString(it))
             vm.clearMessage()
         }
     }
@@ -77,6 +81,7 @@ fun ProfilesScreen(
     modifier: Modifier = Modifier, icon: suspend (String) -> Bitmap? = { null },
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var query by rememberSaveable { mutableStateOf("") }
     val groups = remember(catalog.apps, config.profiles.keys, query) {
         ProfileAppList.group(catalog.apps, config.profiles.keys, query)
@@ -102,7 +107,8 @@ fun ProfilesScreen(
         LazyColumn(Modifier.weight(1f).testTag("profile_list"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             item(key = "profile_settings") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+                Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+                    .background(tones(Facet.PROFILES).surface).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ToggleRow(stringResource(R.string.enable_profiles), stringResource(R.string.profiles_monitor_required), config.enabled, onEnabled,
                         enabled = !busy && config.error == null)
@@ -119,7 +125,7 @@ fun ProfilesScreen(
                             color = if (runtime.error || config.error != null) colors.error else colors.onSurfaceVariant)
                     }
                     if (!environment.usageGranted || control.access != ShizukuAccess.READY) {
-                        TextButton(onOpenPermissions) {
+                        FilledTonalButton(onOpenPermissions) {
                             HzIcon(R.drawable.sym_key, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.open_permissions))
@@ -130,36 +136,40 @@ fun ProfilesScreen(
                     }
                 }
             }
-            if (catalog.loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (catalog.loading) item(key = "loading") { LoadingBar() }
             if (catalog.error != null) item(key = "load_error") {
                 Text(stringResource(catalog.error), color = colors.error)
                 TextButton(onReload) { Text(stringResource(R.string.retry)) }
             }
             if (groups.configured.isEmpty() && groups.others.isEmpty() && !catalog.loading && catalog.error == null) {
                 item(key = "empty") {
+                    ToneMark(R.drawable.sym_search, Facet.PROFILES, 42)
                     Text(if (query.isBlank()) stringResource(R.string.no_apps) else stringResource(R.string.search_empty),
                         Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
             }
-            listOf(context.getString(R.string.with_profile) to groups.configured, context.getString(R.string.without_profile) to groups.others).forEach { (title, apps) ->
+            listOf(resources.getString(R.string.with_profile) to groups.configured, resources.getString(R.string.without_profile) to groups.others).forEach { (title, apps) ->
                 if (apps.isNotEmpty()) item(key = "group:$title") {
                     Heading("$title (${apps.size})", Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp))
                 }
                 items(apps, key = { "app:${it.packageName}" }) { app ->
                     val bitmap by produceState<Bitmap?>(null, app.packageName) { value = icon(app.packageName) }
                     val profile = config.profiles[app.packageName]
-                    Surface(onClick = { onEdit(app) }, enabled = !busy && config.error == null,
-                        modifier = Modifier.fillMaxWidth().testTag("profile_app_${app.packageName}"),
-                        shape = MaterialTheme.shapes.medium, color = colors.surface) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
+                    val pulse = feedback()
+                    val interaction = remember { MutableInteractionSource() }
+                    val down by interaction.collectIsPressedAsState()
+                    Surface(onClick = { pulse(); onEdit(app) }, enabled = !busy && config.error == null,
+                        interactionSource = interaction,
+                        modifier = Modifier.fillMaxWidth().pressMotion(interaction).testTag("profile_app_${app.packageName}"),
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (profile == null) colors.background else tones(Facet.GENERAL).surface) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             val image = bitmap
                             if (image != null) Image(image.asImageBitmap(), null, Modifier.size(44.dp))
-                            else Surface(Modifier.size(44.dp), shape = CircleShape, color = colors.surfaceContainerHigh) {
-                                Box(contentAlignment = Alignment.Center) { HzIcon(R.drawable.sym_apps, tint = colors.onSurfaceVariant) }
-                            }
+                            else ToneMark(R.drawable.sym_apps, Facet.PROFILES, 44, !down)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(app.label, style = MaterialTheme.typography.bodyLarge)
                                 if (profile != null) Text(profile.summary(context), style = MaterialTheme.typography.bodyMedium,
@@ -186,20 +196,18 @@ fun ProfileEditor(app: ProfileApp, saved: AppProfile?, rates: List<Float>, busy:
     var minimum by rememberSaveable(app.packageName) { mutableFloatStateOf(saved?.minimumHz ?: rates.firstOrNull() ?: 0f) }
     var maximum by rememberSaveable(app.packageName) { mutableFloatStateOf(saved?.maximumHz ?: rates.firstOrNull() ?: 0f) }
     val mode = ProfileMode.valueOf(modeName)
+    val actionPulse = feedback()
     val draft = AppProfile(mode, minimum, maximum)
     val valid = draft.isAvailable(rates)
     val sorted = remember(rates) { rates.sorted() }
     val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surfaceContainerLow) {
-        SheetSystemBars()
+    HzSheet(Facet.PROFILES, onDismissRequest = { if (!busy) onDismiss() }) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column {
-                    Text(app.label, style = MaterialTheme.typography.titleLarge)
+                    FacetTitle(app.label, Facet.PROFILES, Facet.PROFILES.icon)
                     Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 ChoiceGrid(ProfileMode.entries.map { choice ->
@@ -239,12 +247,12 @@ fun ProfileEditor(app: ProfileApp, saved: AppProfile?, rates: List<Float>, busy:
                     color = colors.error, style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.rate_caveat),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                if (saved != null) TextButton(onGeneral, enabled = !busy) { Text(stringResource(R.string.use_global)) }
+                if (saved != null) TextButton({ actionPulse(); onGeneral() }, enabled = !busy) { Text(stringResource(R.string.use_global)) }
             }
             FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                TextButton(onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = { onSave(draft) }, enabled = valid && !busy) { Text(stringResource(R.string.save)) }
+                FilledTonalButton(onDismiss, enabled = !busy, shape = actionShape(true)) { Text(stringResource(R.string.cancel)) }
+                Button(onClick = { actionPulse(); onSave(draft) }, enabled = valid && !busy, shape = actionShape(false)) { Text(stringResource(R.string.save)) }
             }
         }
     }

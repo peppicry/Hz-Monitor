@@ -9,7 +9,7 @@ import java.io.File
 
 /** Full screen evidence: refuse captures behind any system dialog or another app. */
 object TestScreenshots {
-    fun capture(name: String, expectedDark: Boolean? = null, expectedPackage: String? = null) {
+    fun capture(name: String, expectedDark: Boolean? = null, expectedPackage: String? = null, sheet: Boolean = false) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val automation = instrumentation.uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
@@ -27,7 +27,7 @@ object TestScreenshots {
                     try {
                         // A Compose semantics assertion can pass before SurfaceFlinger shows
                         // the first frame. Reject a blank body, keeping the full image intact.
-                        if (hasRenderedBody(bitmap) && matchesTheme(bitmap, expectedDark)) {
+                        if (hasRenderedBody(bitmap) && matchesTheme(bitmap, expectedDark, sheet)) {
                             val file = File(instrumentation.targetContext.getExternalFilesDir("screenshots"), "$name.png")
                             file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
                             return
@@ -40,11 +40,12 @@ object TestScreenshots {
         error("The app has no rendered, unobstructed screen to capture")
     }
 
-    private fun matchesTheme(bitmap: Bitmap, expectedDark: Boolean?): Boolean {
+    private fun matchesTheme(bitmap: Bitmap, expectedDark: Boolean?, sheet: Boolean): Boolean {
         if (expectedDark == null) return true
         // Background margin in the controlled, non-dynamic light/dark fixtures. Wait for
         // the actual rendered theme, not merely the updated StateFlow or semantics tree.
-        val color = bitmap.getPixel(bitmap.width / 50, bitmap.height / 2)
+        // For a bottom sheet, sample its margin below the scrim, which darkens the page behind it.
+        val color = bitmap.getPixel(bitmap.width / 50, if (sheet) bitmap.height * 85 / 100 else bitmap.height / 2)
         val brightness = (Color.red(color) + Color.green(color) + Color.blue(color)) / 3
         return if (expectedDark) brightness < 128 else brightness > 180
     }

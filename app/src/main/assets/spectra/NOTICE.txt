@@ -1,0 +1,5 @@
+Hz Monitor includes code and vector drawables adapted from Spectra 0.6.0.
+Source: https://github.com/peppicry/Spectra/tree/7eacff5c57d36de232315989b7c3420e8e41c3d9
+License: Apache License, Version 2.0 (see ../material-symbols/LICENSE.txt).
+The Expressive components, navigation, appearance controls and tonal surfaces were
+adapted to Hz Monitor. The ex_ icons are from Spectra.

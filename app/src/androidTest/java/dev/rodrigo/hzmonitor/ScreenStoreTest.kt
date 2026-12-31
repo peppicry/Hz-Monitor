@@ -28,6 +28,27 @@ class ScreenStoreTest {
         assertTrue(after.presets.isEmpty()); assertEquals(backup, after.previous)
         assertEquals(backup, after.recovery); assertEquals(backup, after.recoveryOrigin)
     }
+    @Test fun existingFileSurvivesRenameAndCopyWithoutLosingPartialRequestsOrRecovery() = fixture { context, dir ->
+        val file = File(dir, "screen-configurations.json")
+        file.writeText("""{"version":1,"presets":[
+            {"id":"density","name":"Leitura","request":{"density":384}},
+            {"id":"size","name":"Arbeit","legend":"Hinweis","request":{"size":{"w":1080,"h":2340}}}],
+            "recovery":{"before":{"defaultSize":{"w":1080,"h":2340},"defaultDensity":450},
+            "sizeChanged":false,"densityChanged":true},"recoveryToken":"existing"}""")
+        val store = ScreenStore(context)
+        assertNull(store.loadError)
+        val old = store.data
+        val renamed = old.presets.first().copy(name = "Novo")
+        val copy = old.presets.last().copy(id = "copy")
+        store.update { it.copy(presets = listOf(renamed, it.presets.last(), copy)) }
+        val reopened = ScreenStore(context).data
+        assertEquals(old.copy(presets = listOf(renamed, old.presets.last(), copy)), reopened)
+        assertEquals(ScreenRequest(density = 384), reopened.presets.first().request)
+        assertEquals(ScreenRequest(ScreenSize(1080, 2340)), reopened.presets.last().request)
+        assertEquals("existing", reopened.recoveryToken)
+        assertEquals(450, reopened.recovery?.before?.defaultDensity)
+    }
+
     @Test fun corruptStorageIsNotOverwritten() = fixture { context, dir ->
         val file = File(dir, "screen-configurations.json"); file.writeText("invalid-json")
         val store = ScreenStore(context)

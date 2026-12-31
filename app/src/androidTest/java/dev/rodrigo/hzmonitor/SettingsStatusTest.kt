@@ -47,7 +47,7 @@ class SettingsStatusTest {
         assertStatus(testString(R.string.quick_settings), testString(R.string.tile_added))
         assertStatus(testString(R.string.notifications), testString(R.string.notifications_allowed))
         assertStatus(testString(R.string.battery), testString(R.string.unrestricted))
-        TestScreenshots.capture("settings-status-active-light", expectedDark = false)
+        TestScreenshots.capture("settings-status-active-light", expectedDark = false, sheet = true)
 
         // An app-level grant does not override a blocked channel. Battery exemption
         // also cannot turn a restricted-background snapshot into a positive badge.
@@ -59,7 +59,7 @@ class SettingsStatusTest {
         assertStatus(testString(R.string.quick_settings), testString(R.string.tile_add))
         assertStatus(testString(R.string.notifications), testString(R.string.channel_blocked))
         assertStatus(testString(R.string.battery), testString(R.string.background_restricted))
-        TestScreenshots.capture("settings-status-inactive-dark", expectedDark = true)
+        TestScreenshots.capture("settings-status-inactive-dark", expectedDark = true, sheet = true)
 
         compose.runOnIdle {
             permissions.value = allowed.copy(error = "Read failed")
@@ -82,7 +82,7 @@ class SettingsStatusTest {
 
     private fun assertStatus(title: String, state: String): SemanticsNodeInteraction {
         // With large fonts a whole card can be outside LazyColumn's composed area.
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(title))
+        compose.openCategory(if (title == testString(R.string.quick_settings)) "GENERAL" else "ACCESS")
         return compose.onNodeWithText(title).performScrollTo().assertIsDisplayed().assertHasClickAction()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state))
     }

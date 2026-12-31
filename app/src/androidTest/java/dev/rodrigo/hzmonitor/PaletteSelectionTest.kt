@@ -31,7 +31,7 @@ class PaletteSelectionTest {
                 compose.runOnIdle { graph.settings.update { it.copy(theme = mode) } }
                 for (palette in ColorPalette.entries) {
                     val tag = "palette_${palette.name}"
-                    compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag(tag))
+                    compose.openCategory("PALETTE")
                     compose.onNodeWithTag(tag).performScrollTo().assertHasClickAction().performClick().assertIsSelected()
                     compose.runOnIdle {
                         assertEquals(palette, graph.settings.state.value.palette)
@@ -42,19 +42,20 @@ class PaletteSelectionTest {
                     // independently of the selected-card semantics or stored preference.
                     assertRenderedSurface(palette, mode == ThemeMode.DARK)
                     if (palette == ColorPalette.BLUE || palette == ColorPalette.GRAPHITE) {
-                        compose.onNode(hasScrollAction()).performScrollToNode(hasText(testString(R.string.colors)))
+                        compose.onNodeWithText(testString(R.string.colors)).performScrollTo()
                         TestScreenshots.capture("palette-${palette.name.lowercase()}-${mode.name.lowercase()}",
-                            expectedDark = mode == ThemeMode.DARK)
+                            expectedDark = mode == ThemeMode.DARK, sheet = true)
                     }
                 }
             }
             val violet = "palette_VIOLET"
-            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag(violet))
+            compose.openCategory("PALETTE")
             compose.onNodeWithTag(violet).performScrollTo().performClick().assertIsSelected()
             compose.activityRule.scenario.recreate()
-            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag(violet))
+            compose.openCategory("PALETTE")
             compose.onNodeWithTag(violet).performScrollTo().assertIsSelected()
             assertRenderedSurface(ColorPalette.VIOLET, true)
+            compose.onNodeWithTag("close_category").performClick()
             compose.onNode(hasText("Monitor") and hasClickAction()).performClick()
             compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("current_reading"))
             assertRenderedSurface(ColorPalette.VIOLET, true)
@@ -124,7 +125,10 @@ class PaletteSelectionTest {
     }
 
     private fun assertRenderedSurface(palette: ColorPalette, dark: Boolean) {
-        val expected = paletteColorScheme(compose.activity, palette, dark).surface.toArgb()
+        val scheme = paletteColorScheme(compose.activity, palette, dark)
+        val expected = (if (dark) androidx.compose.ui.graphics.lerp(
+            androidx.compose.ui.graphics.Color.Black, scheme.surfaceContainerHigh, .43f)
+            else scheme.background).toArgb()
         compose.waitUntil(5_000) {
             val pixels = compose.onNodeWithTag("app_screen_content").captureToImage().toPixelMap()
             pixels[4, pixels.height / 2].toArgb() == expected

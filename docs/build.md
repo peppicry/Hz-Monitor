@@ -25,24 +25,26 @@ For development, use the debug APK on a separate emulator. It shares the release
 
 ## Android tests
 
-Run the instrumented suite on a fresh, disposable emulator. The tests exercise notification access, Quick Settings, rotation, and system display overrides. Use a single connected emulator so the test tools have an unambiguous target.
+Use a fresh, disposable Android emulator with no other device connected. From the repository root, run the same checks as CI.
 
 ```sh
-./gradlew :app:connectedDebugAndroidTest
+bash tools/verify_device.sh
 ```
 
-The [CI workflow](../.github/workflows/hz-monitor.yml) also runs [device checks](../tools/verify_device.sh) and collects screenshots and reports. Emulator tests use a simulated Shizuku connection. A physical panel and a live Shizuku service require separate checks.
+The [CI workflow](../.github/workflows/hz-monitor.yml) collects screenshots and reports. The [test script](../tools/verify_device.sh) excludes cases that write display settings, change system animation or font scales, or modify Quick Settings tiles. The screen editor tests use sample readings and simulated actions. They do not test physical panel behavior or privileged recovery through a live Shizuku connection.
+
+Running the entire instrumentation suite directly also runs tests that change system settings. Use a disposable test environment for those cases.
 
 ## Verify the published APK
 
-Download `Hz-Monitor-1.7.0.apk` and `SHA256SUMS.txt` from the [same release](https://github.com/peppicry/Hz-Monitor/releases/tag/v1.7.0). Run these commands in the download directory with Android SDK Build Tools on your path.
+Download `Hz-Monitor-1.8.1.apk` and `SHA256SUMS.txt` from the [same release](https://github.com/peppicry/Hz-Monitor/releases/tag/v1.8.1). Run these commands in the download directory with Android SDK Build Tools on your path.
 
 ```sh
 sha256sum -c SHA256SUMS.txt
-apksigner verify --verbose --print-certs Hz-Monitor-1.7.0.apk
+apksigner verify --verbose --print-certs Hz-Monitor-1.8.1.apk
 ```
 
-On Windows, use `Get-FileHash .\Hz-Monitor-1.7.0.apk -Algorithm SHA256` in PowerShell and compare the result with `SHA256SUMS.txt`.
+On Windows, use `Get-FileHash .\Hz-Monitor-1.8.1.apk -Algorithm SHA256` in PowerShell and compare the result with `SHA256SUMS.txt`.
 
 The file hash identifies a particular APK. The **signing certificate SHA-256** below identifies the project key across releases.
 

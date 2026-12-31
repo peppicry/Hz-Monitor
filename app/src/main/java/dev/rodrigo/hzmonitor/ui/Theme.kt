@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package dev.rodrigo.hzmonitor.ui
 
 import android.app.Activity
@@ -41,20 +42,36 @@ private val LightColors = lightColorScheme(
     surfaceDim = Color(0xFFE8D6DC), outline = Color(0xFF8B7078), outlineVariant = Color(0xFFDBC0C7),
     inverseSurface = Color(0xFF3B2D32), inverseOnSurface = Color(0xFFFFECF1), inversePrimary = Color(0xFFFFB1BE),
 )
+// All roles keep sp metrics and the platform font resolver, including its weight adjustment.
 private val BaseTypography = Typography().run {
     copy(
-        displayLarge = displayLarge.copy(fontSize = 88.sp, lineHeight = 92.sp,
-            letterSpacing = (-2).sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
-        titleMedium = titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold),
-        bodyLarge = bodyLarge.copy(lineHeight = 22.sp, letterSpacing = 0.sp),
-        bodyMedium = bodyMedium.copy(lineHeight = 20.sp, letterSpacing = 0.sp),
-        bodySmall = bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        labelMedium = labelMedium.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
+        displayLarge = displayLarge.copy(fontSize = 88.sp, lineHeight = 94.sp,
+            letterSpacing = (-1.6).sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-.45).sp, lineHeight = 36.sp),
+        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp, lineHeight = 31.sp),
+        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-.2).sp, lineHeight = 28.sp),
+        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 22.sp),
+        titleSmall = titleSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 20.sp),
+        bodyLarge = bodyLarge.copy(fontWeight = FontWeight.Normal, letterSpacing = 0.sp, lineHeight = 23.sp),
+        bodyMedium = bodyMedium.copy(fontWeight = FontWeight.Normal, letterSpacing = .05.sp, lineHeight = 20.sp),
+        bodySmall = bodySmall.copy(fontWeight = FontWeight.Normal, letterSpacing = .1.sp, lineHeight = 17.sp),
+        labelLarge = labelLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp, lineHeight = 20.sp),
+        labelMedium = labelMedium.copy(fontWeight = FontWeight.Medium, letterSpacing = .05.sp,
+            fontSize = 13.sp, lineHeight = 18.sp),
+        labelSmall = labelSmall.copy(fontWeight = FontWeight.Medium, letterSpacing = .1.sp, lineHeight = 16.sp),
     )
 }
+
+// Derived from the active typography so Manrope and the system family share the same scale.
+internal val Typography.screenTitle get() = headlineSmall.copy(fontWeight = FontWeight.Bold)
+internal val Typography.readout get() = bodyMedium.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+internal val Typography.rateLabel get() = bodyLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+internal val Typography.statCaption get() = labelMedium.copy(fontWeight = FontWeight.Normal)
+internal fun Typography.statValue(compact: Boolean) = headlineSmall.copy(
+    fontWeight = FontWeight.Bold, fontSize = if (compact) 20.sp else 26.sp,
+    lineHeight = 32.sp, fontFeatureSettings = "tnum",
+)
+
 // The bundled variable font defaults to 200. Match each requested weight to its wght axis.
 @OptIn(ExperimentalTextApi::class)
 private fun manrope(weight: FontWeight) = Font(
@@ -63,7 +80,7 @@ private fun manrope(weight: FontWeight) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
 
-private val ManropeFamily = FontFamily(
+internal val ManropeFamily = FontFamily(
     manrope(FontWeight.Normal), manrope(FontWeight.Medium),
     manrope(FontWeight.SemiBold), manrope(FontWeight.Bold), manrope(FontWeight.ExtraBold),
 )
@@ -107,13 +124,13 @@ private val DarkColors = darkColorScheme(
 internal fun usesDarkTheme(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
     ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
+    ThemeMode.DARK, ThemeMode.AMOLED -> true
 }
 
 private val HzShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 // Resolve the actual framework colors. A missing palette only affects this choice.
@@ -143,7 +160,22 @@ internal fun rememberPaletteColors(palette: ColorPalette, dark: Boolean): ColorS
 fun HzTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val dark = usesDarkTheme(settings.theme)
     val context = LocalContext.current
-    val colors = rememberPaletteColors(settings.palette, dark)
+    val base = rememberPaletteColors(settings.palette, dark)
+    val black = settings.theme == ThemeMode.AMOLED || settings.theme == ThemeMode.SYSTEM && dark
+    val colors = remember(base, dark, black) {
+        val tinted = expressiveScheme(base)
+        when {
+            black -> tinted.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
+            dark -> {
+                val bg = androidx.compose.ui.graphics.lerp(Color.Black, base.surfaceContainerHigh, .43f)
+                tinted.copy(background = bg, surface = bg)
+            }
+            else -> tinted
+        }
+    }
+    val motion = settings.motion && android.animation.ValueAnimator.areAnimatorsEnabled()
+    val scheme = remember(motion) { if (motion) MotionScheme.expressive() else Instant }
+    val options = remember(motion, settings.haptics, black) { UiOptions(motion, settings.haptics, black) }
     val view = LocalView.current
     SideEffect {
         (context as? Activity)?.window?.let {
@@ -154,7 +186,10 @@ fun HzTheme(settings: AppSettings, content: @Composable () -> Unit) {
         }
     }
     val typography = if (settings.appFont == AppFont.MANROPE) ManropeTypography else BaseTypography
-    MaterialTheme(colorScheme = colors, typography = typography, shapes = HzShapes, content = content)
+    CompositionLocalProvider(LocalOptions provides options) {
+        MaterialExpressiveTheme(colorScheme = colors, typography = typography, shapes = HzShapes,
+            motionScheme = scheme, content = content)
+    }
 }
 
 // Material sheets have a separate window. Match its system icons to the app theme.

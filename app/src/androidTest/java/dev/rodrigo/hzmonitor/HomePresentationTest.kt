@@ -1,5 +1,6 @@
 package dev.rodrigo.hzmonitor
 
+import androidx.compose.runtime.rememberUpdatedState
 import android.animation.ValueAnimator
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.layout.*
@@ -53,7 +54,7 @@ class HomePresentationTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
                 HzTheme(AppSettings(theme = ThemeMode.DARK, palette = ColorPalette.ORIGINAL)) {
                     Surface {
-                        HomeScreen(display, ServiceState(), AppSettings(showHistory = false),
+                        HomeScreen(rememberUpdatedState(display), ServiceState(), AppSettings(showHistory = false),
                             DiagnosticState(notificationPermission = true, notificationsEnabled = true), {},
                             Modifier.fillMaxSize().safeDrawingPadding(), refreshMode = RefreshMode.ADAPTIVE, details = details)
                     }
@@ -109,7 +110,7 @@ class HomePresentationTest {
                 val display = DisplayState(DisplaySnapshot(0, "Test display", rate, mode, listOf(mode), 2), observing = true)
                 HzTheme(AppSettings(palette = ColorPalette.ORIGINAL)) {
                     Surface {
-                        HomeScreen(display, ServiceState(), AppSettings(showHistory = false),
+                        HomeScreen(rememberUpdatedState(display), ServiceState(), AppSettings(showHistory = false),
                             DiagnosticState(notificationPermission = true, notificationsEnabled = true), {},
                             Modifier.fillMaxSize().safeDrawingPadding(), refreshMode = selected)
                     }

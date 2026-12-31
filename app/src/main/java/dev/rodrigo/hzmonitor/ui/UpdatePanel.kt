@@ -46,7 +46,7 @@ internal fun UpdatePanel() {
     val requestAlerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refreshAccess() }
     val color = MaterialTheme.colorScheme
     val release = state.release
-    SectionCard(stringResource(R.string.updates)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ToggleRow(stringResource(R.string.update_auto), stringResource(R.string.update_auto_hint),
             state.automatic, updates::automatic)
         if (!alerts && state.automatic) {

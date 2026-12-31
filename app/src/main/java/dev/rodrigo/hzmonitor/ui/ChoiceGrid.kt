@@ -1,8 +1,18 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package dev.rodrigo.hzmonitor.ui
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -44,64 +54,122 @@ internal data class Choice(
     val onClick: () -> Unit,
 )
 
-/** Measure the largest label at the user's actual font scale, including the selection mark. */
+// Balance all rows, e.g. seven modes over three columns become 3 + 2 + 2.
+internal fun choiceRowSizes(size: Int, capacity: Int): List<Int> {
+    if (size == 0) return emptyList()
+    val rows = (size + capacity - 1) / capacity
+    return List(rows) { size / rows + if (it < size % rows) 1 else 0 }
+}
+
+private fun Choice.family(default: FontFamily?) = when (tag) {
+    "font_MANROPE" -> ManropeFamily
+    "font_SYSTEM" -> FontFamily.Default
+    else -> default
+}
+
 @Composable
-internal fun ChoiceGrid(options: List<Choice>, modifier: Modifier = Modifier, segmented: Boolean = false) {
+internal fun ChoiceGrid(
+    options: List<Choice>,
+    modifier: Modifier = Modifier,
+    segmented: Boolean = false,
+    pending: String? = null,
+) {
     if (options.isEmpty()) return
-    val style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+    val style = if (segmented) MaterialTheme.typography.labelLarge else MaterialTheme.typography.rateLabel
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val labels = options.map { it.label }
-    val (required, cellHeight) = remember(labels, style, density, measurer, segmented) {
+    val labels = options.map { it.label to it.family(style.fontFamily) }
+    val (labelWidth, height) = remember(labels, style, density, measurer, segmented) {
         with(density) {
-            val sizes = labels.map { measurer.measure(it, style, softWrap = false).size }
-            val minWidth = sizes.maxOf { it.width }.toDp() + if (segmented) 26.dp else 44.dp
-            val minHeight = maxOf(48.dp, sizes.maxOf { it.height }.toDp() + 22.dp)
-            minWidth to minHeight
+            val sizes = labels.map { (text, family) ->
+                measurer.measure(text, style.copy(fontFamily = family), softWrap = false).size
+            }
+            sizes.maxOf { it.width }.toDp() + 2.dp to
+                maxOf(if (segmented) 48.dp else 56.dp, sizes.maxOf { it.height }.toDp() + 20.dp)
         }
     }
-    val colors = MaterialTheme.colorScheme
-    val gap = if (segmented) 4.dp else 8.dp
+    val gap = if (segmented) 4.dp else 5.dp
     BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
-        val width = maxWidth - if (segmented) 8.dp else 0.dp
-        val capacity = ((width + gap) / (required + gap)).toInt().coerceIn(1, options.size)
-        val rows = (options.size + capacity - 1) / capacity
-        // Distribute a short last row over the available space.
-        val count = (options.size + rows - 1) / rows
-        val showCheck = !segmented || (width - gap * (count - 1)) / count >= required + 16.dp
-        val track = if (segmented) Modifier.background(colors.surfaceContainerHigh,
-            RoundedCornerShape(20.dp)).padding(4.dp) else Modifier
-        Column(track.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
-            options.chunked(count).forEach { group ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    group.forEach { option ->
-                        val background by animateColorAsState(when {
-                            option.selected && option.enabled -> colors.primary
-                            option.selected -> colors.surfaceContainerHighest
-                            segmented -> Color.Transparent
-                            else -> colors.surfaceContainer
-                        }, tween(140), label = "choice")
-                        val ink = when {
-                            !option.enabled -> colors.onSurface.copy(alpha = 0.55f)
-                            option.selected -> colors.onPrimary
-                            else -> colors.onSurface
-                        }
-                        val tag = option.tag?.let { Modifier.testTag(it) } ?: Modifier
-                        Row(Modifier.weight(1f).heightIn(min = cellHeight)
-                            .clip(MaterialTheme.shapes.medium).background(background).then(tag)
-                            .selectable(option.selected, option.enabled, Role.RadioButton, onClick = option.onClick)
-                            .padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically) {
-                            if (option.selected && showCheck) {
-                                HzIcon(R.drawable.sym_check, Modifier.size(18.dp), ink)
-                                Spacer(Modifier.width(4.dp))
-                            }
-                            Text(option.label, Modifier.fillMaxWidth(), style = style,
-                                color = ink, textAlign = TextAlign.Center)
+        val width = maxWidth
+        val required = labelWidth + if (segmented) 24.dp else 44.dp
+        val capacity = ((width + gap) / (required + gap)).toInt().coerceIn(1, if (segmented) 4 else 5)
+        val rows = remember(options.size, capacity) { choiceRowSizes(options.size, capacity) }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            var start = 0
+            rows.forEach { count ->
+                val cell = (width - gap * (count - 1)) / count
+                val roomForMark = cell >= labelWidth + 44.dp
+                val first = start
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    repeat(count) { index ->
+                        val option = options[first + index]
+                        key(option.tag ?: option.label) {
+                            ConnectedChoice(option, Modifier.weight(1f).fillMaxHeight(), height, segmented,
+                                index == 0, index == count - 1, roomForMark, pending != null && option.tag == pending)
                         }
                     }
                 }
+                start += count
             }
         }
+    }
+}
+
+@Composable
+private fun ConnectedChoice(
+    option: Choice, modifier: Modifier, minHeight: Dp, segmented: Boolean,
+    first: Boolean, last: Boolean, roomForMark: Boolean, applying: Boolean,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scheme = MaterialTheme.motionScheme
+    val active = option.selected && option.enabled
+    val outside by animateDpAsState(when {
+        pressed -> 17.dp
+        active -> 36.dp
+        else -> if (segmented) 28.dp else 24.dp
+    }, scheme.fastSpatialSpec(), label = "outer corner")
+    val inside by animateDpAsState(when {
+        active && !pressed -> 36.dp
+        pressed -> 15.dp
+        else -> if (segmented) 5.dp else 8.dp
+    }, scheme.fastSpatialSpec(), label = "inner corner")
+    val left = if (first) outside else inside
+    val right = if (last) outside else inside
+    val background by animateColorAsState(when {
+        active -> cs.primary
+        applying -> cs.primaryContainer
+        !option.enabled -> cs.surfaceContainer
+        pressed -> lerp(cs.surfaceContainerHigh, cs.primary, .16f)
+        segmented -> cs.surfaceContainerHigh
+        else -> lerp(cs.surfaceContainerHigh, cs.primaryContainer, .38f)
+    }, scheme.fastEffectsSpec(), label = "choice surface")
+    val ink by animateColorAsState(when {
+        applying -> cs.onPrimaryContainer
+        !option.enabled -> cs.onSurfaceVariant.copy(alpha = .73f)
+        active -> cs.onPrimary
+        else -> cs.onSurface
+    }, scheme.fastEffectsSpec(), label = "choice label")
+    val pulse = feedback()
+    val tag = option.tag?.let { Modifier.testTag(it) } ?: Modifier
+    val waiting = if (applying) stringResource(R.string.applying) else null
+    val style = if (segmented) MaterialTheme.typography.labelLarge else MaterialTheme.typography.rateLabel
+    val mark by animateFloatAsState(if ((option.selected || applying) && roomForMark) 1f else 0f,
+        scheme.fastEffectsSpec(), label = "check")
+    Box(modifier.heightIn(min = minHeight).pressMotion(interaction)
+        .clip(RoundedCornerShape(left, right, right, left)).background(background).then(tag)
+        .selectable(option.selected, interaction, ripple(), option.enabled, Role.RadioButton) {
+            pulse()
+            option.onClick()
+        }.semantics { if (waiting != null) stateDescription = waiting }
+        .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+        if (mark > 0f) {
+            HzIcon(if (applying) R.drawable.ex_clock else R.drawable.sym_check,
+                Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(16.dp)
+                    .graphicsLayer { alpha = mark; scaleX = mark; scaleY = mark }, ink)
+        }
+        // Keep the text centered and still while the mark comes and goes.
+        Text(option.label, Modifier.fillMaxWidth().padding(horizontal = 8.dp), style = style,
+            fontFamily = option.family(style.fontFamily), color = ink, textAlign = TextAlign.Center)
     }
 }

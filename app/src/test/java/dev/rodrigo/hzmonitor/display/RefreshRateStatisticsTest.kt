@@ -10,6 +10,25 @@ class RefreshRateStatisticsTest {
         fun advance(millis: Long) { time += millis }
     }
 
+    @Test fun collapsedProjectionDoesNotCopyOrLoseSpans() {
+        val clock = Clock()
+        val stats = RefreshRateStatistics(clock::read)
+        for (rate in listOf(10f, 60f, null, 119.99f, 120f)) {
+            stats.record(rate)
+            clock.advance(5_000)
+        }
+        val original = stats.snapshot()
+        assertEquals(4, original.history.size)
+        val collapsed = stats.snapshot(includeHistory = false)
+        assertEquals(original.copy(history = emptyList()), collapsed)
+        assertEquals(original, stats.snapshot())
+        clock.advance(40_000)
+        val later = stats.snapshot(includeHistory = false)
+        assertTrue(later.history.isEmpty())
+        assertEquals(later, stats.snapshot().copy(history = emptyList()))
+        assertEquals(listOf(60f, 119.99f, 120f), stats.snapshot().history.map { it.hz })
+    }
+
     @Test fun emptySessionHasNoInventedValues() {
         val stats = RefreshRateStatistics({ 12_000L })
         val s = stats.snapshot()

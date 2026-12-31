@@ -48,9 +48,11 @@ class TilePresenceTest {
         }
     }
 
-    private fun tileRow(state: String): SemanticsNodeInteraction =
-        compose.onNodeWithText(testString(R.string.quick_settings)).performScrollTo().assertIsDisplayed().assertHasClickAction()
+    private fun tileRow(state: String): SemanticsNodeInteraction {
+        compose.openCategory("GENERAL")
+        return compose.onNodeWithText(testString(R.string.quick_settings)).performScrollTo().assertIsDisplayed().assertHasClickAction()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state))
+    }
 
     private fun shell(command: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(

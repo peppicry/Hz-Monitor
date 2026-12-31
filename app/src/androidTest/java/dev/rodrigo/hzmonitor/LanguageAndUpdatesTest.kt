@@ -18,7 +18,7 @@ class LanguageAndUpdatesTest {
         for ((language, expected) in mapOf(
             "en" to listOf("Settings", "Screen off", "Check for updates", "Settings kept."),
             "de" to listOf("Einstellungen", "Display aus", "Nach Updates suchen", "Einstellungen beibehalten."),
-            "pt-BR" to listOf("Ajustes", "Tela desligada", "Verificar atualizações", "Configuração mantida."),
+            "pt-BR" to listOf("Configurações", "Tela desligada", "Verificar atualizações", "Configuração mantida."),
         )) {
             val config = Configuration(context.resources.configuration)
             config.setLocales(LocaleList.forLanguageTags(language))

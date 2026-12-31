@@ -22,12 +22,13 @@ import dev.rodrigo.hzmonitor.settings.AppLanguage
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LanguagePicker() {
+    val pulse = feedback()
     val activity = LocalActivity.current ?: return
     var open by remember { mutableStateOf(false) }
     val system = stringResource(R.string.follow_system)
     var selected by remember(activity, LocalConfiguration.current) { mutableStateOf(AppLanguage.selected(activity)) }
     val title = stringResource(R.string.language)
-    Surface(onClick = { open = true }, color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Surface(onClick = { pulse(); open = true }, color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.testTag("app_language")) {
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -39,13 +40,14 @@ internal fun LanguagePicker() {
             HzIcon(R.drawable.sym_keyboard_arrow_right, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
+    if (open) HzSheet(Facet.GENERAL, onDismissRequest = { open = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup()
             .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
+            FacetTitle(title, Facet.GENERAL, Facet.GENERAL.icon, Modifier.padding(bottom = 12.dp))
             (mapOf("" to system) + AppLanguage.names).forEach { (tag, name) ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("language_" + tag.ifEmpty { "system" })
                     .selectable(selected == tag, role = Role.RadioButton) {
+                        pulse()
                         open = false
                         try {
                             AppLanguage.select(activity, tag)

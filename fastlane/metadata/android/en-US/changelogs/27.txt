@@ -1,0 +1,1 @@
+Compare screen sizes before applying a change. Adjust density one dpi at a time and save or duplicate presets. The new dial shows the live reading while Control highlights the rate limits Android confirmed.

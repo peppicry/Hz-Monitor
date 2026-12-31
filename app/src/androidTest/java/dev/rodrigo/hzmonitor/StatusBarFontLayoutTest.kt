@@ -28,7 +28,7 @@ class StatusBarFontLayoutTest {
             compose.runOnIdle { graph.settings.update { it.copy(theme = ThemeMode.DARK) } }
             compose.onNodeWithText(testString(R.string.hz_nav_settings)).performClick()
             fun openPicker() {
-                compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("status_font_selector"))
+                compose.openCategory("STATUS")
                 compose.onNodeWithTag("status_font_selector").performScrollTo().performClick()
                 compose.onNodeWithTag("status_font_options").assertIsDisplayed()
             }

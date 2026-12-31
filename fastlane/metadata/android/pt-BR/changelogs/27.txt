@@ -1,0 +1,1 @@
+Compare os tamanhos da interface antes de aplicar uma mudança. Ajuste a densidade de 1 em 1 dpi e salve ou duplique configurações. O novo medidor mostra a taxa atual, e a aba Controle destaca os limites confirmados pelo Android.

@@ -54,7 +54,7 @@ class UiReorganizationTest {
             SettingsScreen(AppSettings(), DiagnosticState(), {}, {}, {}, {}, Modifier.fillMaxSize(),
                 control = control, usageGranted = usage, onShizuku = { actionCount++ })
         } } }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Shizuku"))
+        compose.openCategory("ACCESS")
         compose.onNodeWithText("Shizuku").performScrollTo().assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, testString(R.string.authorization_needed)))
         compose.onNodeWithText(testString(R.string.authorize)).performScrollTo().performClick()

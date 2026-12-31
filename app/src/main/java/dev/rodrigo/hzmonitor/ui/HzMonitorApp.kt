@@ -1,9 +1,11 @@
 package dev.rodrigo.hzmonitor.ui
 
+import dev.rodrigo.hzmonitor.model.DisplayState
+import kotlinx.coroutines.flow.StateFlow
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,16 +15,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -41,16 +42,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = false, onStartRequestHandled: () -> Unit = {},
                  showUpdates: Boolean = false, onUpdatesShown: () -> Unit = {}) {
-    val display by vm.display.collectAsStateWithLifecycle()
-    val service by vm.service.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val tileAdded by vm.tilePresence.collectAsStateWithLifecycle()
     val diagnostics by vm.diagnostics.collectAsStateWithLifecycle()
     val refreshControl by vm.refreshControl.collectAsStateWithLifecycle()
     val profileEnvironment by vm.profileEnvironment.collectAsStateWithLifecycle()
-    val refreshMode by vm.refreshMode.collectAsStateWithLifecycle()
-    val displayDetails by vm.displayDetails.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var selectedScreen by rememberSaveable { mutableIntStateOf(0) }
@@ -65,7 +63,7 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
         } catch (error: Exception) {
             context.appGraph.log.event("NOTIFICATION_SETTINGS_FAILED", error = error)
-            scope.launch { snackbar.showSnackbar(context.getString(R.string.open_permissions_failed)) }
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.open_permissions_failed)) }
         }
     }
     fun openPermissions() {
@@ -97,8 +95,8 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
         val version = available ?: return@LaunchedEffect
         if (version != shownVersion && !updates.alertsEnabled() && !screenConfigurationOpen) {
             shownVersion = version
-            if (snackbar.showSnackbar(context.getString(R.string.update_available, version),
-                actionLabel = context.getString(R.string.update_view), duration = SnackbarDuration.Long)
+            if (snackbar.showSnackbar(resources.getString(R.string.update_available, version),
+                actionLabel = resources.getString(R.string.update_view), duration = SnackbarDuration.Long)
                 == SnackbarResult.ActionPerformed) openUpdates()
         }
     }
@@ -107,7 +105,7 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
         if (vm.diagnostics.value.canShowNotification) vm.start()
         else {
             openPermissions()
-            scope.launch { snackbar.showSnackbar(context.getString(R.string.notifications_needed)) }
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.notifications_needed)) }
         }
     }
     val toggle: (Boolean) -> Unit = { enabled -> if (enabled) requestMonitor() else vm.stop() }
@@ -121,7 +119,7 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
         try { context.startActivity(intent) }
         catch (e: Exception) {
             context.appGraph.log.event("SETTINGS_OPEN_FAILED", intent.action.orEmpty(), e)
-            scope.launch { snackbar.showSnackbar(context.getString(R.string.open_settings_failed)) }
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.open_settings_failed)) }
         }
     }
     fun openShizuku() {
@@ -131,10 +129,10 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
                 context.startActivity(launch)
             } catch (e: Exception) {
                 context.appGraph.log.event("SHIZUKU_OPEN_FAILED", error = e)
-                scope.launch { snackbar.showSnackbar(context.getString(R.string.shizuku_open_failed)) }
+                scope.launch { snackbar.showSnackbar(resources.getString(R.string.shizuku_open_failed)) }
             }
         } else {
-            scope.launch { snackbar.showSnackbar(context.getString(R.string.shizuku_missing)) }
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.shizuku_missing)) }
         }
     }
 
@@ -176,12 +174,26 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
         }
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val useNavigationRail = maxWidth >= 840.dp || (maxWidth >= 640.dp && maxHeight < 500.dp)
+            val useNavigationRail = maxWidth >= 600.dp
+            val expandedTitle = screen != 0 && !showingControlSubpage && maxHeight >= 560.dp &&
+                maxWidth >= 340.dp * LocalDensity.current.fontScale
+            val controlTitle = rememberTopAppBarState()
+            val settingsTitle = rememberTopAppBarState()
+            val scroll = if (expandedTitle) TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+                state = if (screen == 1) controlTitle else settingsTitle,
+            ) else null
             Scaffold(
-                modifier = Modifier.imePadding(),
-                containerColor = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.imePadding().then(
+                    if (scroll != null) Modifier.nestedScroll(scroll.nestedScrollConnection) else Modifier),
+                containerColor = cs.background,
                 topBar = {
-                    Row(
+                    if (scroll != null) {
+                        LargeTopAppBar(title = { Text(title, Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.headlineMedium) },
+                            modifier = Modifier.testTag("app_top_bar"), expandedHeight = 114.dp,
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = cs.background,
+                                scrolledContainerColor = cs.surface), scrollBehavior = scroll)
+                    } else Row(
                         Modifier.fillMaxWidth().windowInsetsPadding(TopAppBarDefaults.windowInsets)
                             .heightIn(min = 56.dp).testTag("app_top_bar")
                             .padding(start = if (showingControlSubpage) 4.dp else 20.dp,
@@ -196,48 +208,47 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
                         }
                         if (screen == 0) HzControlTitle()
                         else Text(title, Modifier.semantics { heading() },
-                            style = if (showingControlSubpage) MaterialTheme.typography.titleLarge
-                                else MaterialTheme.typography.headlineSmall)
+                            style = if (showingControlSubpage) MaterialTheme.typography.screenTitle
+                                else MaterialTheme.typography.headlineMedium)
                     }
                 },
-                bottomBar = { if (!useNavigationRail) HzNavigationBar(screen, ::selectScreen) },
-                snackbarHost = { SnackbarHost(snackbar) },
+                bottomBar = { if (!useNavigationRail) FloatingNavigation(screen, ::selectScreen) },
+                snackbarHost = { MessageHost(snackbar) },
             ) { padding ->
                 Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     if (useNavigationRail) HzNavigationRail(screen, ::selectScreen)
-                    val change = remember(screen, profilesOpen, screenConfigurationOpen, settings.theme, settings.palette) {
-                        listOf(screen, profilesOpen, screenConfigurationOpen, settings.theme, settings.palette)
+                    val route = when {
+                        screen == 1 && profilesOpen -> 3
+                        screen == 1 && screenConfigurationOpen -> 4
+                        else -> screen
                     }
-                    val reveal = remember { Animatable(1f) }
-                    var previous by remember { mutableStateOf(change) }
-                    LaunchedEffect(change) {
-                        if (change != previous) {
-                            previous = change
-                            reveal.snapTo(0.78f)
-                            reveal.animateTo(1f, tween(145))
-                        }
-                    }
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight().testTag("app_screen_content")
-                            .graphicsLayer { alpha = reveal.value },
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        screenState.SaveableStateProvider(screen) {
-                            val modifier = Modifier.widthIn(max = if (screen == 0) 920.dp else 640.dp).fillMaxSize()
-                            when (screen) {
-                                0 -> HomeScreen(
-                                    display, service, settings, diagnostics, toggle, modifier, ::openPermissions,
-                                    refreshMode = refreshMode, details = displayDetails, statistics = vm.statistics,
-                                )
-                                1 -> when {
-                                    screenConfigurationOpen -> ScreenConfigurationRoute(
+                    val duration = if (LocalOptions.current.motion) 180 else 0
+                    AnimatedContent(route, Modifier.weight(1f).fillMaxHeight().testTag("app_screen_content"),
+                        contentAlignment = Alignment.TopCenter, transitionSpec = {
+                            (fadeIn(tween(duration)) + slideInHorizontally(tween(duration)) {
+                                if (targetState > initialState) it / 14 else -it / 14
+                            }) togetherWith fadeOut(tween(duration / 2))
+                        }, label = "navigation") { destination ->
+                        screenState.SaveableStateProvider(destination) {
+                            val modifier = Modifier.widthIn(max = if (destination == 0) 960.dp else 760.dp).fillMaxSize()
+                            when (destination) {
+                                0 -> {
+                                    val display = vm.display.collectAsStateWithLifecycle()
+                                    val service by vm.service.collectAsStateWithLifecycle()
+                                    val refreshMode by vm.refreshMode.collectAsStateWithLifecycle()
+                                    val displayDetails by vm.displayDetails.collectAsStateWithLifecycle()
+                                    HomeScreen(display, service, settings, diagnostics, toggle, modifier, ::openPermissions,
+                                        refreshMode = refreshMode, details = displayDetails, statistics = vm.statistics)
+                                }
+                                1, 3, 4 -> when (destination) {
+                                    4 -> ScreenConfigurationRoute(
                                         onOpenPermissions = ::openPermissions, modifier = modifier,
                                     )
-                                    profilesOpen -> ProfilesRoute(
+                                    3 -> ProfilesRoute(
                                         onOpenPermissions = ::openPermissions, modifier = modifier,
                                     )
                                     else -> ModesScreen(
-                                        state = display,
+                                        state = vm.display.forModeControls().value,
                                         control = refreshControl,
                                         onAdaptive = { rate -> runAdvanced { vm.applyAdaptive(rate) } },
                                         onFixed = { rate -> runAdvanced { vm.applyFixed(rate) } },
@@ -282,9 +293,23 @@ fun HzMonitorApp(vm: MonitorViewModel = viewModel(), startRequested: Boolean = f
     }
 }
 
-private data class Destination(val title: Int, val outline: Int, val filled: Int)
+// Lists of available modes depend on dimensions and supported modes only.
+@Composable
+internal fun StateFlow<DisplayState>.forModeControls(): State<DisplayState> {
+    val latest = collectAsStateWithLifecycle()
+    return remember(latest) { derivedStateOf(ModeChanges) { latest.value } }
+}
 
-private val navigationDestinations = listOf(
+private object ModeChanges : SnapshotMutationPolicy<DisplayState> {
+    override fun equivalent(a: DisplayState, b: DisplayState): Boolean =
+        a.snapshot?.activeMode?.width == b.snapshot?.activeMode?.width &&
+            a.snapshot?.activeMode?.height == b.snapshot?.activeMode?.height &&
+            a.snapshot?.supportedModes == b.snapshot?.supportedModes
+}
+
+internal data class Destination(val title: Int, val outline: Int, val filled: Int)
+
+internal val navigationDestinations = listOf(
     Destination(R.string.hz_nav_monitor, R.drawable.ic_hz_monitor, R.drawable.sym_speed_filled),
     Destination(R.string.hz_nav_control, R.drawable.ic_hz_control, R.drawable.sym_tune_filled),
     Destination(R.string.hz_nav_settings, R.drawable.ic_hz_settings, R.drawable.sym_settings_filled),
@@ -292,47 +317,30 @@ private val navigationDestinations = listOf(
 
 @Composable
 private fun DestinationLabel(label: Int, selected: Boolean) {
-    Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+    Text(stringResource(label), style = if (selected) MaterialTheme.typography.labelMedium else MaterialTheme.typography.statCaption,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-}
-
-@Composable
-private fun HzNavigationBar(screen: Int, onSelect: (Int) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    NavigationBar(containerColor = colors.surfaceContainerLow, tonalElevation = 0.dp) {
-        navigationDestinations.forEachIndexed { index, item ->
-            val selected = screen == index
-            NavigationBarItem(
-                selected, { onSelect(index) },
-                icon = { HzIcon(if (selected) item.filled else item.outline) },
-                label = { DestinationLabel(item.title, selected) },
-                colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = colors.primaryContainer, selectedIconColor = colors.onPrimaryContainer,
-                    selectedTextColor = colors.primary, unselectedIconColor = colors.onSurfaceVariant,
-                    unselectedTextColor = colors.onSurfaceVariant),
-            )
-        }
-    }
 }
 
 @Composable
 private fun HzNavigationRail(screen: Int, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    NavigationRail(containerColor = colors.surfaceContainerLow) {
+    val pulse = feedback()
+    NavigationRail(containerColor = cs.background) {
+        Spacer(Modifier.weight(1f))
         Column(Modifier.verticalScroll(rememberScrollState()).width(92.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.65f)),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             navigationDestinations.forEachIndexed { index, item ->
                 val selected = screen == index
                 NavigationRailItem(
-                    selected, { onSelect(index) },
+                    selected, { if (!selected) { pulse(); onSelect(index) } }, modifier = Modifier.testTag("nav_" + index),
                     icon = { HzIcon(if (selected) item.filled else item.outline) },
                     label = { DestinationLabel(item.title, selected) },
                     colors = NavigationRailItemDefaults.colors(
-                        indicatorColor = colors.primaryContainer, selectedIconColor = colors.onPrimaryContainer,
+                        indicatorColor = colors.primary, selectedIconColor = colors.onPrimary,
                         selectedTextColor = colors.primary, unselectedTextColor = colors.onSurfaceVariant),
                 )
             }
         }
+        Spacer(Modifier.weight(1f))
     }
 }
